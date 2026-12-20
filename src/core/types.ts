@@ -1,0 +1,68 @@
+// エンジン非依存のコースデータ型。docs/course-format.md と対応。
+export type PlatformType =
+  | 'roof' | 'station' | 'ledge' | 'sign' | 'walkway' | 'vent' | 'mover' | 'tank';
+
+export interface MoveSpec { amp: number; period: number; phase: number }
+
+export interface PlatformData {
+  type: PlatformType;
+  x0: number; x1: number;
+  /** 上面の高さ(m) */
+  y: number;
+  /** solid=側面にもぶつかる（建物）。false=上からのみ乗れる（すり抜け床） */
+  solid: boolean;
+  /** 見た目用の下端（solid は通常 0 = 地面） */
+  bottom?: number;
+  move?: MoveSpec;
+  /** 見た目のスタイル番号 */
+  style?: number;
+}
+
+export interface BuildingData {
+  x0: number; x1: number; z0: number; z1: number; h: number;
+  style: number;
+  /** 'fade': 車窓とキャラの間に入ったら半透明 / 'hide': 演出で隠す（透過しない） / 'none' */
+  occlude?: 'fade' | 'hide' | 'none';
+  /** 屋上設備などの装飾を置かない */
+  plain?: boolean;
+  kind?: 'apartment' | 'office' | 'shop' | 'tower' | 'station' | 'walkway' | 'house';
+}
+
+export interface ItemData { type: 'ticket' | 'stamp'; x: number; y: number }
+export interface SpanData { x0: number; x1: number }
+export interface SignData { x: number; y: number; z: number; w: number; h: number; tex: number; facing?: 'front' | 'side'; pole?: boolean }
+export interface MarkerData { type: 'exit' | 'branch'; x: number; y: number; z: number }
+
+export interface StageData {
+  id: string;
+  version: number;
+  from: string; to: string;
+  side: 'left' | 'right';
+  length: number;
+  timeOfDay: 'morning' | 'day' | 'sunset' | 'night';
+  seed: number;
+  difficulty: number;
+  train: { vmax: number; accel: number; decel: number };
+  /** レールの奥行き制御点 [x, z] */
+  rail: [number, number][];
+  platforms: PlatformData[];
+  buildings: BuildingData[];
+  items: ItemData[];
+  hidden: SpanData[];
+  checkpoints: number[];
+  signs: SignData[];
+  markers: MarkerData[];
+  branches: unknown[];
+  skyline: { cluster: number; clusterX: number; clusterHeight: number };
+}
+
+export interface Feel {
+  gravity: number; jumpVelocity: number; doubleJumpVelocity: number; jumpCutMultiplier: number;
+  maxFallSpeed: number; coyoteTime: number; jumpBuffer: number;
+  glide: { fallSpeed: number; maxTime: number; decel: number; minFallSpeedToStart: number };
+  player: { halfWidth: number; height: number; stepHeight: number; visualScale: number };
+  catchUp: { speed: number; maxLag: number };
+  deathY: number;
+  train: { vmax: number; accel: number; decel: number };
+  camera: { height: number; horizontalFov: number; yawDeg: number; anchor: number; pitchMinDeg: number; pitchMaxDeg: number };
+}

@@ -1,0 +1,1583 @@
+{
+ "id": "fukushima-noda",
+ "version": 1,
+ "from": "fukushima",
+ "to": "noda",
+ "side": "left",
+ "length": 800,
+ "timeOfDay": "sunset",
+ "seed": 2203,
+ "difficulty": 0.48,
+ "train": {
+  "vmax": 9,
+  "accel": 1.5,
+  "decel": 1.6
+ },
+ "rail": [
+  [
+   -200,
+   -17
+  ],
+  [
+   80.68,
+   -17
+  ],
+  [
+   85.68,
+   -15.8
+  ],
+  [
+   237.99,
+   -15.8
+  ],
+  [
+   242.99,
+   -17.7
+  ],
+  [
+   295.44,
+   -17.7
+  ],
+  [
+   300.44,
+   -15.6
+  ],
+  [
+   336,
+   -15.6
+  ],
+  [
+   345,
+   -28.6
+  ],
+  [
+   368.15,
+   -28.6
+  ],
+  [
+   377.15,
+   -15.6
+  ],
+  [
+   380.15,
+   -15.6
+  ],
+  [
+   385.15,
+   -17.6
+  ],
+  [
+   434.96,
+   -17.6
+  ],
+  [
+   439.96,
+   -18.5
+  ],
+  [
+   470.97,
+   -18.5
+  ],
+  [
+   475.97,
+   -16.4
+  ],
+  [
+   705.69,
+   -16.4
+  ],
+  [
+   710.69,
+   -18.1
+  ],
+  [
+   1000,
+   -18.1
+  ]
+ ],
+ "platforms": [
+  {
+   "type": "station",
+   "x0": -90,
+   "x1": 40,
+   "y": 8,
+   "solid": true,
+   "bottom": 0
+  },
+  {
+   "type": "roof",
+   "x0": 42.05,
+   "x1": 58.3,
+   "y": 7.51,
+   "solid": true,
+   "bottom": 0,
+   "style": 3
+  },
+  {
+   "type": "roof",
+   "x0": 61.48,
+   "x1": 79.68,
+   "y": 6.88,
+   "solid": true,
+   "bottom": 0,
+   "style": 5
+  },
+  {
+   "type": "roof",
+   "x0": 81.86,
+   "x1": 90.32,
+   "y": 8.15,
+   "solid": true,
+   "bottom": 0,
+   "style": 4
+  },
+  {
+   "type": "roof",
+   "x0": 91.84,
+   "x1": 102.36,
+   "y": 9.42,
+   "solid": true,
+   "bottom": 0,
+   "style": 3
+  },
+  {
+   "type": "roof",
+   "x0": 104.99,
+   "x1": 124.06,
+   "y": 4.5,
+   "solid": true,
+   "bottom": 0,
+   "style": 0
+  },
+  {
+   "type": "roof",
+   "x0": 126.21,
+   "x1": 166.73,
+   "y": 5.04,
+   "solid": true,
+   "bottom": 0,
+   "style": 0
+  },
+  {
+   "type": "vent",
+   "x0": 133.44,
+   "x1": 134.99,
+   "y": 6.08,
+   "solid": true,
+   "bottom": 5.04,
+   "style": 1
+  },
+  {
+   "type": "vent",
+   "x0": 145.52,
+   "x1": 147.37,
+   "y": 6.31,
+   "solid": true,
+   "bottom": 5.04,
+   "style": 1
+  },
+  {
+   "type": "vent",
+   "x0": 156.53,
+   "x1": 158.41,
+   "y": 6.14,
+   "solid": true,
+   "bottom": 5.04,
+   "style": 3
+  },
+  {
+   "type": "roof",
+   "x0": 168.74,
+   "x1": 178.88,
+   "y": 6.33,
+   "solid": true,
+   "bottom": 0,
+   "style": 5
+  },
+  {
+   "type": "roof",
+   "x0": 178.88,
+   "x1": 189.69,
+   "y": 7.91,
+   "solid": true,
+   "bottom": 0,
+   "style": 7
+  },
+  {
+   "type": "roof",
+   "x0": 189.69,
+   "x1": 199.03,
+   "y": 8.94,
+   "solid": true,
+   "bottom": 0,
+   "style": 2
+  },
+  {
+   "type": "roof",
+   "x0": 201.03,
+   "x1": 219.72,
+   "y": 6.74,
+   "solid": true,
+   "bottom": 0,
+   "style": 5
+  },
+  {
+   "type": "tank",
+   "x0": 211.31,
+   "x1": 213.91,
+   "y": 8.36,
+   "solid": true,
+   "bottom": 6.74,
+   "style": 0
+  },
+  {
+   "type": "roof",
+   "x0": 221.8,
+   "x1": 236.99,
+   "y": 9.66,
+   "solid": true,
+   "bottom": 0,
+   "style": 1
+  },
+  {
+   "type": "ledge",
+   "x0": 238.99,
+   "x1": 243.57,
+   "y": 9.24,
+   "solid": false,
+   "bottom": 8.89,
+   "style": 0
+  },
+  {
+   "type": "ledge",
+   "x0": 245.79,
+   "x1": 250.81,
+   "y": 8.25,
+   "solid": false,
+   "bottom": 7.9,
+   "style": 1
+  },
+  {
+   "type": "ledge",
+   "x0": 253.21,
+   "x1": 260.36,
+   "y": 8.99,
+   "solid": false,
+   "bottom": 8.64,
+   "style": 2
+  },
+  {
+   "type": "ledge",
+   "x0": 262.64,
+   "x1": 267.77,
+   "y": 8.75,
+   "solid": false,
+   "bottom": 8.4,
+   "style": 3
+  },
+  {
+   "type": "ledge",
+   "x0": 269.77,
+   "x1": 276.47,
+   "y": 8.85,
+   "solid": false,
+   "bottom": 8.5,
+   "style": 4
+  },
+  {
+   "type": "roof",
+   "x0": 278.59,
+   "x1": 294.44,
+   "y": 7.03,
+   "solid": true,
+   "bottom": 0,
+   "style": 3
+  },
+  {
+   "type": "sign",
+   "x0": 297.16,
+   "x1": 300.58,
+   "y": 6.18,
+   "solid": false,
+   "bottom": 3.24,
+   "style": 12
+  },
+  {
+   "type": "sign",
+   "x0": 302.78,
+   "x1": 307.73,
+   "y": 5.7,
+   "solid": false,
+   "bottom": 3.18,
+   "style": 1
+  },
+  {
+   "type": "sign",
+   "x0": 309.93,
+   "x1": 313.69,
+   "y": 6.27,
+   "solid": false,
+   "bottom": 3.28,
+   "style": 1
+  },
+  {
+   "type": "roof",
+   "x0": 316.69,
+   "x1": 331.55,
+   "y": 5.61,
+   "solid": true,
+   "bottom": 0,
+   "style": 3
+  },
+  {
+   "type": "roof",
+   "x0": 334,
+   "x1": 379.15,
+   "y": 4.81,
+   "solid": true,
+   "bottom": 0,
+   "style": 1
+  },
+  {
+   "type": "roof",
+   "x0": 382.67,
+   "x1": 394.81,
+   "y": 4.5,
+   "solid": true,
+   "bottom": 0,
+   "style": 3
+  },
+  {
+   "type": "roof",
+   "x0": 398.52,
+   "x1": 414.14,
+   "y": 4.5,
+   "solid": true,
+   "bottom": 0,
+   "style": 0
+  },
+  {
+   "type": "roof",
+   "x0": 416.35,
+   "x1": 433.96,
+   "y": 4.87,
+   "solid": true,
+   "bottom": 0,
+   "style": 7
+  },
+  {
+   "type": "roof",
+   "x0": 436.69,
+   "x1": 446.49,
+   "y": 4.5,
+   "solid": true,
+   "bottom": 0,
+   "style": 7
+  },
+  {
+   "type": "walkway",
+   "x0": 446.49,
+   "x1": 461.28,
+   "y": 4.5,
+   "solid": false,
+   "bottom": 1.5,
+   "style": 0
+  },
+  {
+   "type": "roof",
+   "x0": 461.28,
+   "x1": 469.97,
+   "y": 4.5,
+   "solid": true,
+   "bottom": 0,
+   "style": 6
+  },
+  {
+   "type": "ledge",
+   "x0": 472.84,
+   "x1": 479.1,
+   "y": 4.5,
+   "solid": false,
+   "bottom": 4.15,
+   "style": 0
+  },
+  {
+   "type": "ledge",
+   "x0": 481.78,
+   "x1": 489.24,
+   "y": 4.5,
+   "solid": false,
+   "bottom": 4.15,
+   "style": 1
+  },
+  {
+   "type": "ledge",
+   "x0": 491.24,
+   "x1": 497,
+   "y": 5.24,
+   "solid": false,
+   "bottom": 4.89,
+   "style": 2
+  },
+  {
+   "type": "roof",
+   "x0": 500.28,
+   "x1": 511.16,
+   "y": 4.5,
+   "solid": true,
+   "bottom": 0,
+   "style": 6
+  },
+  {
+   "type": "roof",
+   "x0": 514.28,
+   "x1": 530.81,
+   "y": 4.5,
+   "solid": true,
+   "bottom": 0,
+   "style": 1
+  },
+  {
+   "type": "roof",
+   "x0": 533.61,
+   "x1": 548.33,
+   "y": 4.5,
+   "solid": true,
+   "bottom": 0,
+   "style": 3
+  },
+  {
+   "type": "roof",
+   "x0": 552.2,
+   "x1": 564.96,
+   "y": 4.58,
+   "solid": true,
+   "bottom": 0,
+   "style": 7
+  },
+  {
+   "type": "sign",
+   "x0": 567.16,
+   "x1": 571.49,
+   "y": 5.12,
+   "solid": false,
+   "bottom": 2.26,
+   "style": 6
+  },
+  {
+   "type": "sign",
+   "x0": 575.3,
+   "x1": 580.13,
+   "y": 4.93,
+   "solid": false,
+   "bottom": 2.04,
+   "style": 4
+  },
+  {
+   "type": "sign",
+   "x0": 582.33,
+   "x1": 585.92,
+   "y": 4.5,
+   "solid": false,
+   "bottom": 1.52,
+   "style": 10
+  },
+  {
+   "type": "sign",
+   "x0": 588.12,
+   "x1": 591.61,
+   "y": 4.86,
+   "solid": false,
+   "bottom": 2.33,
+   "style": 5
+  },
+  {
+   "type": "roof",
+   "x0": 593.61,
+   "x1": 606.58,
+   "y": 4.5,
+   "solid": true,
+   "bottom": 0,
+   "style": 2
+  },
+  {
+   "type": "ledge",
+   "x0": 609.48,
+   "x1": 615.13,
+   "y": 4.84,
+   "solid": false,
+   "bottom": 4.49,
+   "style": 0
+  },
+  {
+   "type": "ledge",
+   "x0": 618.17,
+   "x1": 623.97,
+   "y": 4.63,
+   "solid": false,
+   "bottom": 4.28,
+   "style": 1
+  },
+  {
+   "type": "ledge",
+   "x0": 625.97,
+   "x1": 631.38,
+   "y": 4.5,
+   "solid": false,
+   "bottom": 4.15,
+   "style": 2
+  },
+  {
+   "type": "ledge",
+   "x0": 633.85,
+   "x1": 639,
+   "y": 4.59,
+   "solid": false,
+   "bottom": 4.24,
+   "style": 3
+  },
+  {
+   "type": "ledge",
+   "x0": 641.42,
+   "x1": 646.43,
+   "y": 5.13,
+   "solid": false,
+   "bottom": 4.78,
+   "style": 4
+  },
+  {
+   "type": "roof",
+   "x0": 649.01,
+   "x1": 665,
+   "y": 5.38,
+   "solid": true,
+   "bottom": 0,
+   "style": 1
+  },
+  {
+   "type": "roof",
+   "x0": 667.54,
+   "x1": 685.67,
+   "y": 4.5,
+   "solid": true,
+   "bottom": 0,
+   "style": 6
+  },
+  {
+   "type": "tank",
+   "x0": 677.51,
+   "x1": 680.11,
+   "y": 6.21,
+   "solid": true,
+   "bottom": 4.5,
+   "style": 0
+  },
+  {
+   "type": "roof",
+   "x0": 687.38,
+   "x1": 704.69,
+   "y": 7.61,
+   "solid": true,
+   "bottom": 0,
+   "style": 1
+  },
+  {
+   "type": "roof",
+   "x0": 707.9,
+   "x1": 751.87,
+   "y": 7.9,
+   "solid": true,
+   "bottom": 0,
+   "style": 1
+  },
+  {
+   "type": "vent",
+   "x0": 717.8,
+   "x1": 719.31,
+   "y": 9.38,
+   "solid": true,
+   "bottom": 7.9,
+   "style": 2
+  },
+  {
+   "type": "vent",
+   "x0": 728.63,
+   "x1": 730.67,
+   "y": 9.22,
+   "solid": true,
+   "bottom": 7.9,
+   "style": 0
+  },
+  {
+   "type": "vent",
+   "x0": 739.34,
+   "x1": 741.63,
+   "y": 9.4,
+   "solid": true,
+   "bottom": 7.9,
+   "style": 3
+  },
+  {
+   "type": "station",
+   "x0": 753.91,
+   "x1": 920,
+   "y": 8,
+   "solid": true,
+   "bottom": 0
+  }
+ ],
+ "buildings": [
+  {
+   "x0": -90,
+   "x1": 40,
+   "z0": -34,
+   "z1": -15.4,
+   "h": 8,
+   "style": 0,
+   "occlude": "none",
+   "kind": "station",
+   "plain": true
+  },
+  {
+   "x0": 42.05,
+   "x1": 58.3,
+   "z0": -25.29,
+   "z1": -15.5,
+   "h": 7.51,
+   "style": 10,
+   "occlude": "fade",
+   "kind": "apartment"
+  },
+  {
+   "x0": 61.48,
+   "x1": 79.68,
+   "z0": -27.41,
+   "z1": -15.5,
+   "h": 6.88,
+   "style": 5,
+   "occlude": "fade",
+   "kind": "office"
+  },
+  {
+   "x0": 81.86,
+   "x1": 90.32,
+   "z0": -25.95,
+   "z1": -14.3,
+   "h": 8.15,
+   "style": 9,
+   "occlude": "fade",
+   "kind": "shop"
+  },
+  {
+   "x0": 91.84,
+   "x1": 102.36,
+   "z0": -24.86,
+   "z1": -14.3,
+   "h": 9.42,
+   "style": 4,
+   "occlude": "fade",
+   "kind": "shop"
+  },
+  {
+   "x0": 104.99,
+   "x1": 124.06,
+   "z0": -23.95,
+   "z1": -14.3,
+   "h": 4.5,
+   "style": 1,
+   "occlude": "fade",
+   "kind": "office"
+  },
+  {
+   "x0": 126.21,
+   "x1": 166.73,
+   "z0": -25.26,
+   "z1": -14.3,
+   "h": 5.04,
+   "style": 6,
+   "occlude": "fade",
+   "kind": "apartment",
+   "plain": true
+  },
+  {
+   "x0": 168.74,
+   "x1": 178.88,
+   "z0": -23.55,
+   "z1": -14.3,
+   "h": 6.33,
+   "style": 3,
+   "occlude": "fade",
+   "kind": "apartment"
+  },
+  {
+   "x0": 178.88,
+   "x1": 189.69,
+   "z0": -25.35,
+   "z1": -14.3,
+   "h": 7.91,
+   "style": 10,
+   "occlude": "fade",
+   "kind": "shop"
+  },
+  {
+   "x0": 189.69,
+   "x1": 199.03,
+   "z0": -29.19,
+   "z1": -14.3,
+   "h": 8.94,
+   "style": 5,
+   "occlude": "fade",
+   "kind": "apartment"
+  },
+  {
+   "x0": 201.03,
+   "x1": 219.72,
+   "z0": -25.94,
+   "z1": -14.3,
+   "h": 6.74,
+   "style": 9,
+   "occlude": "fade",
+   "kind": "apartment",
+   "plain": true
+  },
+  {
+   "x0": 221.8,
+   "x1": 236.99,
+   "z0": -26.66,
+   "z1": -14.3,
+   "h": 9.66,
+   "style": 3,
+   "occlude": "fade",
+   "kind": "shop"
+  },
+  {
+   "x0": 235.99,
+   "x1": 279.47,
+   "z0": -31.19,
+   "z1": -16.7,
+   "h": 16.48,
+   "style": 7,
+   "occlude": "none",
+   "kind": "apartment"
+  },
+  {
+   "x0": 278.59,
+   "x1": 294.44,
+   "z0": -27.87,
+   "z1": -16.2,
+   "h": 7.03,
+   "style": 2,
+   "occlude": "fade",
+   "kind": "office"
+  },
+  {
+   "x0": 316.69,
+   "x1": 331.55,
+   "z0": -29.41,
+   "z1": -14.1,
+   "h": 5.61,
+   "style": 8,
+   "occlude": "fade",
+   "kind": "apartment"
+  },
+  {
+   "x0": 334,
+   "x1": 379.15,
+   "z0": -37.6,
+   "z1": -14.1,
+   "h": 4.81,
+   "style": 9,
+   "occlude": "none",
+   "kind": "shop",
+   "plain": true
+  },
+  {
+   "x0": 344,
+   "x1": 369.15,
+   "z0": -25.6,
+   "z1": -15.1,
+   "h": 14.09,
+   "style": 7,
+   "occlude": "hide",
+   "kind": "office",
+   "plain": true
+  },
+  {
+   "x0": 382.67,
+   "x1": 394.81,
+   "z0": -30.43,
+   "z1": -14.1,
+   "h": 4.5,
+   "style": 2,
+   "occlude": "fade",
+   "kind": "shop"
+  },
+  {
+   "x0": 398.52,
+   "x1": 414.14,
+   "z0": -27.06,
+   "z1": -16.1,
+   "h": 4.5,
+   "style": 9,
+   "occlude": "fade",
+   "kind": "apartment"
+  },
+  {
+   "x0": 416.35,
+   "x1": 433.96,
+   "z0": -29.62,
+   "z1": -16.1,
+   "h": 4.87,
+   "style": 6,
+   "occlude": "fade",
+   "kind": "shop"
+  },
+  {
+   "x0": 436.69,
+   "x1": 446.49,
+   "z0": -27.31,
+   "z1": -16.1,
+   "h": 4.5,
+   "style": 7,
+   "occlude": "fade",
+   "kind": "office"
+  },
+  {
+   "x0": 461.28,
+   "x1": 469.97,
+   "z0": -30.86,
+   "z1": -17,
+   "h": 4.5,
+   "style": 11,
+   "occlude": "fade",
+   "kind": "office"
+  },
+  {
+   "x0": 469.84,
+   "x1": 500,
+   "z0": -31.33,
+   "z1": -19.4,
+   "h": 17.02,
+   "style": 0,
+   "occlude": "none",
+   "kind": "apartment"
+  },
+  {
+   "x0": 500.28,
+   "x1": 511.16,
+   "z0": -28.01,
+   "z1": -14.9,
+   "h": 4.5,
+   "style": 9,
+   "occlude": "fade",
+   "kind": "apartment"
+  },
+  {
+   "x0": 514.28,
+   "x1": 530.81,
+   "z0": -26.76,
+   "z1": -14.9,
+   "h": 4.5,
+   "style": 2,
+   "occlude": "fade",
+   "kind": "apartment"
+  },
+  {
+   "x0": 533.61,
+   "x1": 548.33,
+   "z0": -28.02,
+   "z1": -14.9,
+   "h": 4.5,
+   "style": 10,
+   "occlude": "fade",
+   "kind": "apartment"
+  },
+  {
+   "x0": 552.2,
+   "x1": 564.96,
+   "z0": -27.81,
+   "z1": -14.9,
+   "h": 4.58,
+   "style": 6,
+   "occlude": "fade",
+   "kind": "office"
+  },
+  {
+   "x0": 593.61,
+   "x1": 606.58,
+   "z0": -26.71,
+   "z1": -14.9,
+   "h": 4.5,
+   "style": 3,
+   "occlude": "fade",
+   "kind": "office"
+  },
+  {
+   "x0": 606.48,
+   "x1": 649.43,
+   "z0": -30.33,
+   "z1": -17.3,
+   "h": 14.4,
+   "style": 6,
+   "occlude": "none",
+   "kind": "apartment"
+  },
+  {
+   "x0": 649.01,
+   "x1": 665,
+   "z0": -30.13,
+   "z1": -14.9,
+   "h": 5.38,
+   "style": 4,
+   "occlude": "fade",
+   "kind": "shop"
+  },
+  {
+   "x0": 667.54,
+   "x1": 685.67,
+   "z0": -27.65,
+   "z1": -14.9,
+   "h": 4.5,
+   "style": 3,
+   "occlude": "fade",
+   "kind": "apartment",
+   "plain": true
+  },
+  {
+   "x0": 687.38,
+   "x1": 704.69,
+   "z0": -23.5,
+   "z1": -14.9,
+   "h": 7.61,
+   "style": 6,
+   "occlude": "fade",
+   "kind": "office"
+  },
+  {
+   "x0": 707.9,
+   "x1": 751.87,
+   "z0": -30.07,
+   "z1": -14.9,
+   "h": 7.9,
+   "style": 10,
+   "occlude": "fade",
+   "kind": "shop",
+   "plain": true
+  },
+  {
+   "x0": 753.91,
+   "x1": 920,
+   "z0": -36,
+   "z1": -16.6,
+   "h": 8,
+   "style": 0,
+   "occlude": "none",
+   "kind": "station",
+   "plain": true
+  }
+ ],
+ "items": [
+  {
+   "type": "ticket",
+   "x": 14,
+   "y": 9
+  },
+  {
+   "type": "ticket",
+   "x": 17,
+   "y": 9
+  },
+  {
+   "type": "ticket",
+   "x": 20,
+   "y": 9
+  },
+  {
+   "type": "ticket",
+   "x": 23,
+   "y": 9
+  },
+  {
+   "type": "ticket",
+   "x": 26,
+   "y": 9
+  },
+  {
+   "type": "ticket",
+   "x": 29,
+   "y": 9
+  },
+  {
+   "type": "ticket",
+   "x": 32,
+   "y": 9
+  },
+  {
+   "type": "ticket",
+   "x": 35,
+   "y": 9
+  },
+  {
+   "type": "ticket",
+   "x": 41.05,
+   "y": 10.23
+  },
+  {
+   "type": "ticket",
+   "x": 42.51,
+   "y": 10.87
+  },
+  {
+   "type": "ticket",
+   "x": 43.96,
+   "y": 10.62
+  },
+  {
+   "type": "ticket",
+   "x": 45.05,
+   "y": 8.51
+  },
+  {
+   "type": "ticket",
+   "x": 47.65,
+   "y": 8.51
+  },
+  {
+   "type": "ticket",
+   "x": 50.25,
+   "y": 8.51
+  },
+  {
+   "type": "ticket",
+   "x": 52.85,
+   "y": 8.51
+  },
+  {
+   "type": "ticket",
+   "x": 86.09,
+   "y": 9.15
+  },
+  {
+   "type": "ticket",
+   "x": 97.1,
+   "y": 10.42
+  },
+  {
+   "type": "ticket",
+   "x": 103.36,
+   "y": 9.92
+  },
+  {
+   "type": "ticket",
+   "x": 134.22,
+   "y": 7.68
+  },
+  {
+   "type": "ticket",
+   "x": 146.44,
+   "y": 7.91
+  },
+  {
+   "type": "ticket",
+   "x": 157.47,
+   "y": 7.74
+  },
+  {
+   "type": "ticket",
+   "x": 173.81,
+   "y": 7.33
+  },
+  {
+   "type": "ticket",
+   "x": 184.28,
+   "y": 8.91
+  },
+  {
+   "type": "ticket",
+   "x": 194.36,
+   "y": 9.94
+  },
+  {
+   "type": "ticket",
+   "x": 221.15,
+   "y": 9.28
+  },
+  {
+   "type": "ticket",
+   "x": 223.53,
+   "y": 10.66
+  },
+  {
+   "type": "ticket",
+   "x": 225.15,
+   "y": 11.28
+  },
+  {
+   "type": "ticket",
+   "x": 226.95,
+   "y": 10.68
+  },
+  {
+   "type": "stamp",
+   "x": 212.24,
+   "y": 10.17
+  },
+  {
+   "type": "ticket",
+   "x": 256.78,
+   "y": 9.99
+  },
+  {
+   "type": "ticket",
+   "x": 265.2,
+   "y": 9.75
+  },
+  {
+   "type": "ticket",
+   "x": 273.12,
+   "y": 9.85
+  },
+  {
+   "type": "ticket",
+   "x": 295.59,
+   "y": 9.25
+  },
+  {
+   "type": "ticket",
+   "x": 297.05,
+   "y": 9.9
+  },
+  {
+   "type": "ticket",
+   "x": 298.5,
+   "y": 9.65
+  },
+  {
+   "type": "ticket",
+   "x": 301.73,
+   "y": 8.41
+  },
+  {
+   "type": "ticket",
+   "x": 303.19,
+   "y": 9.05
+  },
+  {
+   "type": "ticket",
+   "x": 304.64,
+   "y": 8.81
+  },
+  {
+   "type": "ticket",
+   "x": 308.89,
+   "y": 7.92
+  },
+  {
+   "type": "ticket",
+   "x": 310.34,
+   "y": 8.57
+  },
+  {
+   "type": "ticket",
+   "x": 311.79,
+   "y": 8.32
+  },
+  {
+   "type": "ticket",
+   "x": 348,
+   "y": 5.81
+  },
+  {
+   "type": "ticket",
+   "x": 350,
+   "y": 5.81
+  },
+  {
+   "type": "ticket",
+   "x": 352,
+   "y": 5.81
+  },
+  {
+   "type": "ticket",
+   "x": 354,
+   "y": 5.81
+  },
+  {
+   "type": "ticket",
+   "x": 356,
+   "y": 5.81
+  },
+  {
+   "type": "ticket",
+   "x": 358,
+   "y": 5.81
+  },
+  {
+   "type": "ticket",
+   "x": 360,
+   "y": 5.81
+  },
+  {
+   "type": "ticket",
+   "x": 362,
+   "y": 5.81
+  },
+  {
+   "type": "ticket",
+   "x": 364,
+   "y": 5.81
+  },
+  {
+   "type": "ticket",
+   "x": 380.2,
+   "y": 7.03
+  },
+  {
+   "type": "ticket",
+   "x": 381.65,
+   "y": 7.67
+  },
+  {
+   "type": "ticket",
+   "x": 383.11,
+   "y": 7.43
+  },
+  {
+   "type": "ticket",
+   "x": 395.86,
+   "y": 6.73
+  },
+  {
+   "type": "ticket",
+   "x": 397.31,
+   "y": 7.37
+  },
+  {
+   "type": "ticket",
+   "x": 398.76,
+   "y": 7.12
+  },
+  {
+   "type": "ticket",
+   "x": 401.52,
+   "y": 5.5
+  },
+  {
+   "type": "ticket",
+   "x": 404.12,
+   "y": 5.5
+  },
+  {
+   "type": "ticket",
+   "x": 406.72,
+   "y": 5.5
+  },
+  {
+   "type": "ticket",
+   "x": 409.32,
+   "y": 5.5
+  },
+  {
+   "type": "ticket",
+   "x": 415.19,
+   "y": 6.73
+  },
+  {
+   "type": "ticket",
+   "x": 416.64,
+   "y": 7.37
+  },
+  {
+   "type": "ticket",
+   "x": 418.1,
+   "y": 7.12
+  },
+  {
+   "type": "ticket",
+   "x": 447.49,
+   "y": 5.5
+  },
+  {
+   "type": "ticket",
+   "x": 449.69,
+   "y": 5.5
+  },
+  {
+   "type": "ticket",
+   "x": 451.89,
+   "y": 5.5
+  },
+  {
+   "type": "ticket",
+   "x": 454.09,
+   "y": 5.5
+  },
+  {
+   "type": "ticket",
+   "x": 456.29,
+   "y": 5.5
+  },
+  {
+   "type": "ticket",
+   "x": 458.49,
+   "y": 5.5
+  },
+  {
+   "type": "ticket",
+   "x": 475.97,
+   "y": 5.5
+  },
+  {
+   "type": "ticket",
+   "x": 512.21,
+   "y": 6.73
+  },
+  {
+   "type": "ticket",
+   "x": 513.67,
+   "y": 7.37
+  },
+  {
+   "type": "ticket",
+   "x": 515.12,
+   "y": 7.12
+  },
+  {
+   "type": "ticket",
+   "x": 531.86,
+   "y": 6.73
+  },
+  {
+   "type": "ticket",
+   "x": 533.31,
+   "y": 7.37
+  },
+  {
+   "type": "ticket",
+   "x": 534.77,
+   "y": 7.12
+  },
+  {
+   "type": "ticket",
+   "x": 549.39,
+   "y": 6.73
+  },
+  {
+   "type": "ticket",
+   "x": 550.84,
+   "y": 7.37
+  },
+  {
+   "type": "ticket",
+   "x": 552.29,
+   "y": 7.12
+  },
+  {
+   "type": "stamp",
+   "x": 524.2,
+   "y": 7.93
+  },
+  {
+   "type": "ticket",
+   "x": 572.64,
+   "y": 7.34
+  },
+  {
+   "type": "ticket",
+   "x": 574.1,
+   "y": 7.98
+  },
+  {
+   "type": "ticket",
+   "x": 575.55,
+   "y": 7.74
+  },
+  {
+   "type": "ticket",
+   "x": 612.3,
+   "y": 5.84
+  },
+  {
+   "type": "ticket",
+   "x": 621.07,
+   "y": 5.63
+  },
+  {
+   "type": "ticket",
+   "x": 628.68,
+   "y": 5.5
+  },
+  {
+   "type": "ticket",
+   "x": 636.42,
+   "y": 5.59
+  },
+  {
+   "type": "stamp",
+   "x": 658.61,
+   "y": 8.8
+  },
+  {
+   "type": "ticket",
+   "x": 687.11,
+   "y": 7.04
+  },
+  {
+   "type": "ticket",
+   "x": 689.48,
+   "y": 8.42
+  },
+  {
+   "type": "ticket",
+   "x": 691.1,
+   "y": 9.04
+  },
+  {
+   "type": "ticket",
+   "x": 692.9,
+   "y": 8.44
+  },
+  {
+   "type": "ticket",
+   "x": 718.56,
+   "y": 10.98
+  },
+  {
+   "type": "ticket",
+   "x": 729.65,
+   "y": 10.82
+  },
+  {
+   "type": "ticket",
+   "x": 740.48,
+   "y": 11
+  },
+  {
+   "type": "ticket",
+   "x": 756.91,
+   "y": 9
+  },
+  {
+   "type": "ticket",
+   "x": 759.91,
+   "y": 9
+  },
+  {
+   "type": "ticket",
+   "x": 762.91,
+   "y": 9
+  },
+  {
+   "type": "ticket",
+   "x": 765.91,
+   "y": 9
+  },
+  {
+   "type": "ticket",
+   "x": 768.91,
+   "y": 9
+  },
+  {
+   "type": "ticket",
+   "x": 771.91,
+   "y": 9
+  },
+  {
+   "type": "ticket",
+   "x": 774.91,
+   "y": 9
+  },
+  {
+   "type": "ticket",
+   "x": 777.91,
+   "y": 9
+  },
+  {
+   "type": "ticket",
+   "x": 780.91,
+   "y": 9
+  },
+  {
+   "type": "ticket",
+   "x": 783.91,
+   "y": 9
+  },
+  {
+   "type": "ticket",
+   "x": 786.91,
+   "y": 9
+  },
+  {
+   "type": "ticket",
+   "x": 789.91,
+   "y": 9
+  },
+  {
+   "type": "ticket",
+   "x": 792.91,
+   "y": 9
+  }
+ ],
+ "hidden": [
+  {
+   "x0": 346,
+   "x1": 367.15
+  }
+ ],
+ "checkpoints": [
+  282,
+  555
+ ],
+ "signs": [
+  {
+   "x": 94.4,
+   "y": 5.57,
+   "z": -13.95,
+   "w": 1.23,
+   "h": 4.22,
+   "tex": 14,
+   "facing": "side"
+  },
+  {
+   "x": 195.57,
+   "y": 6.04,
+   "z": -13.95,
+   "w": 1.29,
+   "h": 4.11,
+   "tex": 12,
+   "facing": "side"
+  },
+  {
+   "x": 282.4,
+   "y": 4.53,
+   "z": -15.85,
+   "w": 1.13,
+   "h": 3.4,
+   "tex": 14,
+   "facing": "side"
+  },
+  {
+   "x": 741.76,
+   "y": 5.07,
+   "z": -14.55,
+   "w": 1.18,
+   "h": 3.46,
+   "tex": 0,
+   "facing": "side"
+  }
+ ],
+ "markers": [
+  {
+   "type": "exit",
+   "x": 370.15,
+   "y": 7.01,
+   "z": -15.6
+  }
+ ],
+ "branches": [],
+ "skyline": {
+  "cluster": 1,
+  "clusterX": -150,
+  "clusterHeight": 140
+ }
+}

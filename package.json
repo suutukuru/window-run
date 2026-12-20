@@ -1,0 +1,39 @@
+{
+  "name": "window-run",
+  "version": "1.0.0",
+  "description": "車窓ラン WINDOW RUN - 車窓視点型3Dアクションゲーム",
+  "main": "index.js",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "build:single": "SINGLE=1 vite build",
+    "typecheck": "tsc --noEmit -p .",
+    "gen:courses": "tsx scripts/gen-course.ts",
+    "validate": "tsx scripts/validate.ts && tsx scripts/validate.ts --noglide",
+    "test": "node tests/smoke.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/suutukuru/window-run.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/suutukuru/window-run/issues"
+  },
+  "homepage": "https://github.com/suutukuru/window-run#readme",
+  "dependencies": {
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/three": "^0.170.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.6",
+    "vite-plugin-singlefile": "^2.3.4"
+  },
+  "type": "module",
+  "private": true
+}

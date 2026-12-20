@@ -1,0 +1,16 @@
+{
+  "_comment": "操作感の基準値。エンジン移行時はこの数値を再現の基準にする。単位: m, s, m/s, m/s^2",
+  "gravity": 34,
+  "jumpVelocity": 12.2,
+  "doubleJumpVelocity": 10.6,
+  "jumpCutMultiplier": 0.6,
+  "maxFallSpeed": 26,
+  "coyoteTime": 0.1,
+  "jumpBuffer": 0.14,
+  "glide": { "fallSpeed": 2.4, "maxTime": 1.3, "decel": 70, "minFallSpeedToStart": 1.5 },
+  "player": { "halfWidth": 0.32, "height": 1.7, "stepHeight": 0.45, "visualScale": 1.3 },
+  "catchUp": { "speed": 2.5, "maxLag": 5.0 },
+  "deathY": 0.8,
+  "train": { "vmax": 9.0, "accel": 1.5, "decel": 1.6 },
+  "camera": { "height": 12.5, "horizontalFov": 74, "yawDeg": 16, "anchor": -0.2, "pitchMinDeg": -24, "pitchMaxDeg": 30 }
+}
