@@ -217,12 +217,12 @@ export class App {
           btn(h('span', null, t('stages')), () => this.show('stages'), '', 'map'),
           btn(t('characters'), () => this.show('chars'), '', 'char'),
           btn(t('records'), () => this.show('records'), '', 'trophy'),
-          btn(t('howto'), () => this.show('howto'), '', 'help'),
+          btn(t('howto'), () => { if (save.firstRun) { save.firstRun = false; persist(); } this.show('howto'); }, '', 'help'),
           btn(t('settings'), () => { this.returnTo = 'main'; this.show('settings'); }, '', 'gear'),
           btn(t('credits'), () => this.show('credits'), '', 'info'))),
       h('div', { class: 'right' }, card));
     this.nav.onBack = () => this.show('title');
-    if (save.firstRun) { save.firstRun = false; persist(); setTimeout(() => this.toast(save.settings.lang === 'ja' ? 'はじめに「あそびかた」を見てみよう' : 'New here? Check "How to Play"', 2600), 600); }
+    if (save.firstRun) { const hb = el.querySelectorAll('.menu .btn')[4]; hb?.appendChild(h('span', { class: 'badge-new' }, 'NEW')); }
     return el;
   }
 
@@ -241,12 +241,12 @@ export class App {
       });
       LOOP_STATIONS.forEach((st, i) => {
         const [x, y] = pos(i);
-        const major = i <= 3;
+        const major = i <= 3 || i === LOOP_STATIONS.length - 1 && false;
         const a = -Math.PI / 2 - (i / N) * Math.PI * 2;
         const lx = 50 + Math.cos(a) * 44, ly = 50 + Math.sin(a) * 44;
         const anchor = Math.abs(Math.cos(a)) < 0.3 ? 'middle' : Math.cos(a) > 0 ? 'start' : 'end';
         s += `<circle cx="${x}" cy="${y}" r="${major ? 1.9 : 1.2}" fill="${major ? '#fff4e0' : '#0e1a2b'}" stroke="${major ? '#0e1a2b' : 'rgba(255,255,255,.45)'}" stroke-width=".6"/>`;
-        s += `<text x="${lx}" y="${ly + 1.2}" font-size="${major ? 3.6 : 2.6}" font-weight="${major ? 800 : 600}" fill="${major ? '#fff4e0' : 'rgba(255,244,224,.5)'}" text-anchor="${anchor}">${save.settings.lang === 'ja' ? st.ja : st.en}</text>`;
+        s += `<text x="${lx}" y="${ly + 1.2}" font-size="${major ? 4.6 : 2.8}" font-weight="${major ? 800 : 600}" fill="${major ? '#fff4e0' : 'rgba(255,244,224,.5)'}" text-anchor="${anchor}">${save.settings.lang === 'ja' ? st.ja : st.en}</text>`;
       });
       const cs = STAGES[sel]; const [tx, ty] = pos(LOOP_STATIONS.findIndex(x => x.id === cs.from));
       s += `<g transform="translate(${tx} ${ty})"><rect x="-3.2" y="-2" width="6.4" height="4" rx="1.2" fill="#ff6a3d" stroke="#fff" stroke-width=".6"/></g>`;
@@ -465,7 +465,7 @@ export class App {
       this.show('game');
       this.buildHud(st);
       this.game.load(st, 'play');
-      this.game.camBias = this.game.camBiasTarget = 0; this.game.lookBias = 0;
+      this.game.camBias = this.game.camBiasTarget = 0; this.game.lookBias = 1.2;
       this.game.paused = false;
       this.game.input.enabled = true;
       const r = record(st.id); r.plays++; persist();
@@ -623,7 +623,7 @@ export class App {
         h('div', { class: 'actions' },
           nextSt ? btn(t('next'), () => this.startStage(nextSt.id), 'primary autofocus', 'next', 'start') : null,
           btn(t('retry'), () => this.startStage(st.id), nextSt ? '' : 'primary autofocus', 'retry'),
-          btn(t('menu'), () => this.show('main'), 'ghost', 'home', 'back'))));
+          btn('', () => this.show('main'), 'ghost icon-btn', 'home', 'back'))));
     // 数字のカウントアップ
     let n = 0; const step = () => { n = Math.min(s.tickets, n + Math.max(1, Math.ceil(s.tickets / 30))); tkEl.textContent = `${n} / ${tot.tickets}`; if (n < s.tickets) { audio.play('ticket', Math.min(7, Math.floor(n / 8))); setTimeout(step, 28); } };
     setTimeout(step, 500);

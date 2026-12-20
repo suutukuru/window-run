@@ -21,13 +21,13 @@ interface StageDef {
 
 const DEFS: StageDef[] = [
   { id: 'osaka-fukushima', from: 'osaka', to: 'fukushima', length: 1000, seed: 1101, timeOfDay: 'morning', d0: 0.1, d1: 0.5,
-    weights: { roofs: 4, stairs: 2, drop: 1.2, vents: 2, signs: 1.6, ledges: 1.4, walkway: 1.2, hidden: 0.9, mover: 0.6, tanks: 1 },
+    weights: { chasm: 1.6, roofs: 4, stairs: 2, drop: 1.2, vents: 2, signs: 1.6, ledges: 1.4, walkway: 1.2, hidden: 0.9, mover: 0.6, tanks: 1 },
     skyline: { cluster: 1, clusterX: 60, clusterHeight: 170 } },
   { id: 'fukushima-noda', from: 'fukushima', to: 'noda', length: 800, seed: 2203, timeOfDay: 'sunset', d0: 0.3, d1: 0.65,
-    weights: { roofs: 3, stairs: 2, drop: 1.2, vents: 2, signs: 2, ledges: 2, walkway: 1.4, hidden: 1, mover: 1, tanks: 1.2 },
+    weights: { chasm: 2, roofs: 3, stairs: 2, drop: 1.2, vents: 2, signs: 2, ledges: 2, walkway: 1.4, hidden: 1, mover: 1, tanks: 1.2 },
     skyline: { cluster: 1, clusterX: -150, clusterHeight: 140 } },
   { id: 'noda-nishikujo', from: 'noda', to: 'nishikujo', length: 1100, seed: 3307, timeOfDay: 'night', d0: 0.4, d1: 0.85,
-    weights: { roofs: 3, stairs: 2, drop: 1, vents: 2, signs: 2.2, ledges: 2.2, walkway: 1.4, hidden: 1.1, mover: 1.2, tanks: 1.2 },
+    weights: { chasm: 2.4, roofs: 3, stairs: 2, drop: 1, vents: 2, signs: 2.2, ledges: 2.2, walkway: 1.4, hidden: 1.1, mover: 1.2, tanks: 1.2 },
     skyline: { cluster: 0, clusterX: 0, clusterHeight: 90 } },
 ];
 
@@ -108,7 +108,9 @@ function generate(def: StageDef): StageData {
   // ---- 発車駅 ----
   const Y0 = 8;
   platforms.push({ type: 'station', x0: -90, x1: 40, y: Y0, solid: true, bottom: 0 });
-  buildings.push({ x0: -90, x1: 40, z0: -34, z1: -15.4, h: Y0, style: 0, occlude: 'none', kind: 'station', plain: true });
+  buildings.push({ x0: -90, x1: 40, z0: -26, z1: -15.4, h: Y0, style: 0, occlude: 'none', kind: 'station' });
+  buildings.push({ x0: -60, x1: 6, z0: -40, z1: -27, h: 22, style: 3, occlude: 'none', kind: 'office' });
+  buildings.push({ x0: 12, x1: 60, z0: -42, z1: -28, h: 15, style: 7, occlude: 'none', kind: 'shop' });
   ticketLine(14, 36, Y0, 3);
   let cx = 40, cy = Y0;
 
@@ -202,7 +204,7 @@ function generate(def: StageDef): StageData {
         lx = lx + w + lg; ly = ny;
       }
       const last = ledgeList[ledgeList.length - 1];
-      const top = Math.max(...ledgeList.map(l => l.y)) + rr(6, 12);
+      const top = Math.max(...ledgeList.map(l => l.y)) + rr(3.5, 6);
       const zr = railAt(a);
       buildings.push({ x0: a - 3, x1: last.x1 + 3, z0: zr - rr(12, 16), z1: zr - 0.9, h: top, style: ri(0, 11), occlude: 'none', kind: 'apartment' });
       platforms.push(...ledgeList);
@@ -268,6 +270,15 @@ function generate(def: StageDef): StageData {
       addRoof(cx + g2, cx + g2 + rr(12, 16), ny2);
       cx = platforms[platforms.length - 1].x1; cy = ny2;
       void vv;
+    },
+    chasm: () => {
+      // 2段ジャンプが必要な大きな隙間（大通りをまたぐ）
+      const ny = clampY(cy + rr(-1.5, 0.5));
+      const single = maxGap(cx, ny - cy, false) / (0.45 + 0.3 * diff(cx));
+      const g = Math.max(single * 1.05, rr(0.75, 0.95) * maxGap(cx, ny - cy, true));
+      ticketArc(cx - 0.4, cy, true);
+      addRoof(cx + g, cx + g + rr(14, 20), ny);
+      cx = platforms[platforms.length - 1].x1; cy = ny;
     },
     tanks: () => {
       // 低い屋上の給水塔を足場に、高い屋上へ
