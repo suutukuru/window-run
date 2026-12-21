@@ -11,10 +11,11 @@
     "gen:courses": "tsx scripts/gen-course.ts",
     "validate": "tsx scripts/validate.ts && tsx scripts/validate.ts --noglide",
     "test": "node tests/smoke.mjs",
-    "build:private": "PRIVATE=1 SINGLE=1 vite build",
+    "build:private": "PRIVATE=1 SINGLE=1 vite build && mkdir -p dist-private/vrm && cp private/vrm/orig-*.vrm dist-private/vrm/",
     "expo:extract": "python3 -I scripts/expo/extract.py private/expo/raw/udx private/expo",
     "expo:build": "tsx scripts/expo/build-stage.ts",
-    "expo:atlas": "python3 -I scripts/expo/atlas.py private/expo/raw/udx private/expo"
+    "expo:atlas": "python3 -I scripts/expo/atlas.py private/expo/raw/udx private/expo",
+    "vrm:optimize": "python3 -I scripts/vrm/optimize.py"
   },
   "repository": {
     "type": "git",
@@ -28,6 +29,7 @@
   },
   "homepage": "https://github.com/suutukuru/window-run#readme",
   "dependencies": {
+    "@pixiv/three-vrm": "^3.6.1",
     "three": "^0.170.0"
   },
   "devDependencies": {

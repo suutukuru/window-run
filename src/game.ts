@@ -8,6 +8,8 @@ import { TrainState } from './core/train';
 import { Autopilot } from './core/autopilot';
 import { World, getAssets } from './render/world';
 import { Character } from './render/character';
+import type { Avatar } from './render/avatar';
+import { makeAvatar } from './render/avatars';
 import { Effects } from './render/effects';
 import { audio } from './audio/audio';
 import { save } from './save';
@@ -83,7 +85,7 @@ export class Game {
   events: GameEvents = {};
   stage!: StageData;
   world: World | null = null;
-  character: Character;
+  character: Avatar;
   effects: Effects;
   private shadow: THREE.Mesh;
   private course!: CourseIndex;
@@ -180,6 +182,16 @@ export class Game {
   }
 
   /** 駅間の最初（または中間地点）からやり直す */
+  /** キャラクターを差し替える（VRM は非同期で読み込む。失敗したら標準キャラのまま） */
+  async useAvatar(id: string) {
+    const av = await makeAvatar(id, feel.player.visualScale);
+    this.scene.remove(this.character.root);
+    this.character.dispose?.();
+    this.character = av;
+    this.scene.add(av.root);
+    av.setLookTarget?.(this.camera);
+    return av;
+  }
   private label: string | null = null;
   /** ステージの上書きを反映した操作感 */
   private sfeel: Feel = feel;

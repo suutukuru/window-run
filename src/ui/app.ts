@@ -1,5 +1,6 @@
 // 画面遷移とメニュー（タイトル・メイン・ステージ選択・HUD・ポーズ・リザルト・設定 ほか）
 import { Game, RunStats } from '../game';
+import { AVATARS } from '../render/avatars';
 import { STAGES, EXTRA_STAGES, findStage, stageIndex, stageTotals } from '../data/stages';
 import { LOOP_STATIONS, stationById } from '../data/stations';
 import type { StageData } from '../core/types';
@@ -310,21 +311,44 @@ export class App {
   // ----- キャラクター -----
   private chars() {
     const stage = h('div', { class: 'char-stage' });
+    const loading = h('div', { class: 'char-loading hidden' }, save.settings.lang === 'ja' ? '読み込み中…' : 'Loading…');
+    stage.appendChild(loading);
+    const ja = save.settings.lang === 'ja';
     const silhouette = '<svg viewBox="0 0 24 24" fill="rgba(255,255,255,.25)"><circle cx="12" cy="7" r="4.5"/><path d="M4 22c.5-5 3.5-8 8-8s7.5 3 8 8z"/></svg>';
+    const hakobiIcon = '<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="6" fill="#ffd9b8"/><path d="M6 8a6 6 0 0 1 12 0z" fill="#1f3b5c"/><rect x="7" y="15" width="10" height="7" rx="3" fill="#ff5a36"/></svg>';
+    const vrmIcon = (letter: string) => `<svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="5.5" fill="#ffe3d2"/><path d="M5.8 9.5c0-4.6 2.8-7 6.2-7s6.2 2.4 6.2 7c-1-2.6-3.3-3.6-6.2-3.6S6.8 6.9 5.8 9.5z" fill="#5a3a5e"/><rect x="6.5" y="15" width="11" height="7" rx="3.5" fill="#6cc3d5"/><text x="12" y="21" font-size="5.5" font-weight="900" text-anchor="middle" fill="#0e1a2b">${letter}</text></svg>`;
+    const name = h('h3', null), desc = h('p', null), kicker = h('div', { class: 'kicker' });
+    const info = () => {
+      const d = AVATARS.find(a => a.id === save.character) ?? AVATARS[0];
+      if (d.id === 'hakobi') { kicker.textContent = 'COURIER'; name.textContent = t('charName'); desc.textContent = t('charDesc'); }
+      else { kicker.textContent = 'ORIGINAL'; name.textContent = ja ? d.ja : d.en; desc.textContent = ja ? 'あなたの VRM モデル。ふろしきを広げて滑空できる。（非公開ビルドだけのキャラクター）' : 'Your own VRM model. Opens a furoshiki to glide. (Private build only)'; }
+    };
+    let pv: CharacterPreview | null = null;
+    const slots = h('div', { class: 'char-slots' });
+    const renderSlots = () => {
+      slots.innerHTML = '';
+      AVATARS.forEach((d, i) => {
+        const el = h('div', { class: `char-slot ${save.character === d.id ? 'on' : ''}`, tabindex: '0', role: 'button', 'aria-label': ja ? d.ja : d.en,
+          onclick: () => { if (save.character === d.id) return; save.character = d.id; persist(); audio.play('select'); renderSlots(); info(); pv?.setAvatar(d.id, on => loading.classList.toggle('hidden', !on)); this.game.useAvatar(d.id).catch(() => { /* 標準キャラのまま */ }); } },
+          svg(d.id === 'hakobi' ? hakobiIcon : vrmIcon((d.en.match(/\b([A-Z])$/)?.[1]) ?? String.fromCharCode(64 + i))));
+        slots.appendChild(el);
+      });
+      for (let k = AVATARS.length; k < 4; k++) slots.appendChild(h('div', { class: 'char-slot' }, svg(silhouette)));
+    };
+    info(); renderSlots();
     const el = h('div', { class: 'screen chars scrim-full pad' },
       this.topbar(t('characters'), 'CHARACTERS', () => this.show('main')),
       h('div', { class: 'body' }, stage,
         h('div', { class: 'char-info' },
-          h('div', { class: 'kicker' }, 'COURIER'),
-          h('h3', null, t('charName')),
-          h('p', null, t('charDesc')),
+          kicker, name, desc,
           h('div', { class: 'ability' }, h('div', { class: 'k' }, t('ability')), h('div', { class: 'n' }, t('abilityName')), h('div', { style: 'color:var(--muted);font-size:14px' }, t('abilityDesc'))),
-          h('div', { class: 'char-slots' },
-            h('div', { class: 'char-slot on', tabindex: '0' }, svg('<svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="6" fill="#ffd9b8"/><path d="M6 8a6 6 0 0 1 12 0z" fill="#1f3b5c"/><rect x="7" y="15" width="10" height="7" rx="3" fill="#ff5a36"/></svg>')),
-            ...[1, 2, 3].map(() => h('div', { class: 'char-slot' }, svg(silhouette)))),
-          h('div', { style: 'color:var(--muted);font-size:12px' }, save.settings.lang === 'ja' ? '新しいキャラクターは今後のアップデートで追加予定です。' : 'More characters are coming in future updates.'))));
-    let pv: CharacterPreview | null = null;
-    setTimeout(() => { if (stage.isConnected) pv = new CharacterPreview(stage); }, 50);
+          slots,
+          AVATARS.length > 1 ? null : h('div', { style: 'color:var(--muted);font-size:12px' }, ja ? '新しいキャラクターは今後のアップデートで追加予定です。' : 'More characters are coming in future updates.'))));
+    setTimeout(() => {
+      if (!stage.isConnected) return;
+      pv = new CharacterPreview(stage);
+      if (save.character !== 'hakobi') pv.setAvatar(save.character, on => loading.classList.toggle('hidden', !on));
+    }, 50);
     this.cleanup = () => pv?.dispose();
     return el;
   }

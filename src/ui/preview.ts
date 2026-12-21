@@ -1,15 +1,27 @@
 // キャラクター画面のターンテーブル表示（小さな別レンダラー）
 import * as THREE from 'three';
 import { Character } from '../render/character';
+import type { Avatar } from '../render/avatar';
+import { makeAvatar } from '../render/avatars';
 
 export class CharacterPreview {
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
   private cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
-  private ch = new Character(undefined, 1);
+  private ch: Avatar = new Character(undefined, 1);
   private t = 0;
   private raf = 0;
   private alive = true;
+  /** 表示するキャラを差し替える（VRM は読み込み完了後に入れ替わる） */
+  async setAvatar(id: string, onLoading?: (on: boolean) => void) {
+    onLoading?.(true);
+    try {
+      const av = await makeAvatar(id, 1);
+      if (!this.alive) { av.dispose?.(); return; }
+      this.scene.remove(this.ch.root); this.ch.dispose?.();
+      this.ch = av; this.scene.add(av.root); av.setXray(false); av.setLookTarget?.(this.cam);
+    } finally { onLoading?.(false); }
+  }
   constructor(private host: HTMLElement) {
     const canvas = document.createElement('canvas');
     host.appendChild(canvas);
@@ -47,6 +59,7 @@ export class CharacterPreview {
   }
   dispose() {
     this.alive = false; cancelAnimationFrame(this.raf);
+    this.ch.dispose?.();
     this.renderer.dispose(); this.renderer.forceContextLoss();
   }
 }

@@ -11,6 +11,13 @@ try {
   throw e;
 }
 const app = new App(game);
+// 前回選んだキャラクター（VRM は読み込み後に差し替わる）
+import { save } from './save';
+import { AVATARS } from './render/avatars';
+if (save.character !== 'hakobi') {
+  if (AVATARS.some(a => a.id === save.character)) game.useAvatar(save.character).catch(e => console.warn('avatar', e));
+  else save.character = 'hakobi';
+}
 (window as unknown as { __game: Game; __app: App }).__game = game;
 (window as unknown as { __game: Game; __app: App }).__app = app;
 
