@@ -3,13 +3,13 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import feelJson from '../../src/config/feel.json' with { type: 'json' };
 import type { Feel, PlatformData, StageData, ItemData } from '../../src/core/types';
-import { buildCourse, clonePlayer, newPlayer, stepPlayer } from '../../src/core/physics';
+import { buildCourse, clonePlayer, mergeFeel, newPlayer, stepPlayer } from '../../src/core/physics';
 import { TrainState } from '../../src/core/train';
 import { Autopilot } from '../../src/core/autopilot';
 
 // このステージだけ二段ジャンプを高く（実在の建物は段差が大きいため）
-const STAGE_FEEL = { doubleJumpVelocity: 12.6 };
-const feel = { ...(feelJson as unknown as Feel), ...STAGE_FEEL };
+const STAGE_FEEL = { doubleJumpVelocity: 12.6, stepHeight: 0.9 };
+const feel = mergeFeel(feelJson as unknown as Feel, STAGE_FEEL);
 const DIR = new URL('../../private/expo/', import.meta.url);
 type Feat = { name: string; kind: 'bldg' | 'ring'; pos: number[]; uv: number[]; img: number[]; min: number[]; max: number[] };
 const src = JSON.parse(readFileSync(new URL('features.json', DIR), 'utf8')) as { meta: Record<string, unknown>; images: string[]; features: Feat[] };
@@ -201,7 +201,8 @@ const run = (fromX: number) => {
   snaps = snaps.filter(sn => sn.pl.x < fromX - 20);
   const sn = snaps[snaps.length - 1];
   if (sn) { pl = clonePlayer(sn.pl); tr.s = sn.s; tr.v = sn.v; tr.t = sn.tt; t = sn.t; }
-  const ap = new Autopilot(course, feel, false);
+  // 人の操作のずれ（約 0.1 秒）でも成功する手だけで通せるか確かめる
+  const ap = new Autopilot(course, feel, false, 1 / 120, 0.1);
   const dt = 1 / 120; let lastGround = { x: pl.x, y: pl.y }, nextSnap = t + 1;
   while (!tr.arrived && !pl.dead && t < 900) {
     tr.step(dt); stepPlayer(pl, ap.next(pl, tr, t), tr.s, t, dt, course, feel, false); t += dt;
@@ -214,15 +215,20 @@ const run = (fromX: number) => {
 };
 // 高い段差の手前に、上端から下りる階段状のシャボン足場を置く（既にある段は飛ばす）
 const addStairs = (wx: number, wy: number, y: number, extra: number) => {
-  // 高い壁の手前に、ガラスの階段（中身の詰まった半透明の段）を置く。1段 2.0m・奥行き 3.2m
+  // 高い壁の手前に、ガラスの階段（中身の詰まった半透明の段）を置く。
+  // 1段は自動で登れる高さ（stepHeight の 9 割）なので、ジャンプせずに駆け上がれる
   let added = false;
-  const run = 3.2 + (extra % 3) * 0.8;
-  for (let j = 0; ; j++) {
-    const sy = wy - 2.0 * (j + 1);
-    if (sy < y + 0.5) break;
+  const rise = feel.player.stepHeight * 0.9;
+  const run = 1.3 + (extra % 3) * 0.4;
+  for (let j = 0; j < 60; j++) {
+    const sy = wy - rise * (j + 1);
     const x1 = wx - 0.02 - run * j, x0 = x1 - run;
+    // 段の下にある屋根（実データ）の高さ。屋根に届いたら階段はそこまで
+    const under = platforms.filter(p => p.x1 > x0 && p.x0 < x1).reduce((a, p) => Math.max(a, p.y), -1e9);
+    const floor = under > -1e8 ? under : y;
+    if (sy < floor + 0.35) break;
     if (helpers.some(h => h.solid && Math.abs(h.x1 - x1) < 0.4 && Math.abs(h.y - sy) < 0.4)) continue;
-    helpers.push({ type: 'bubble' as PlatformData['type'], x0: +x0.toFixed(2), x1: +x1.toFixed(2), y: +sy.toFixed(2), solid: true, bottom: +(Math.min(y, sy - 0.5) - 0.3).toFixed(2), style: 1 });
+    helpers.push({ type: 'bubble' as PlatformData['type'], x0: +x0.toFixed(2), x1: +x1.toFixed(2), y: +sy.toFixed(2), solid: true, bottom: +(Math.max(0, (under > -1e8 ? under : y) - 0.3)).toFixed(2), style: 1 });
     added = true;
   }
   return added;

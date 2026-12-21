@@ -64,6 +64,12 @@ export interface PlayerState {
   lastGroundY: number;
 }
 
+/** ステージごとの操作感の上書きを反映する */
+export function mergeFeel(base: Feel, o?: { jumpVelocity?: number; doubleJumpVelocity?: number; stepHeight?: number }): Feel {
+  if (!o) return base;
+  const { stepHeight, ...rest } = o;
+  return { ...base, ...rest, player: { ...base.player, ...(stepHeight !== undefined ? { stepHeight } : {}) } };
+}
 export function newPlayer(x: number, y: number): PlayerState {
   return { x, y, vy: 0, dx: 0, grounded: true, ground: -1, airJumps: 1, jumped: false, cut: false,
     coyote: 0, buffer: 0, gliding: false, glideTime: 0, dead: null, bonk: 0, landed: 0, jumpEvent: 0, lastGroundY: y };

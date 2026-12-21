@@ -5,6 +5,7 @@ import type { Feel, StageData } from './core/types';
 import { SCENES } from './data/stages';
 import { buildCourse, CourseIndex, newPlayer, PlayerState, railZ, stepPlayer, Input as SimInput } from './core/physics';
 import { TrainState } from './core/train';
+import { mergeFeel } from './core/physics';
 import { Autopilot } from './core/autopilot';
 import { World, getAssets } from './render/world';
 import { Character } from './render/character';
@@ -163,7 +164,7 @@ export class Game {
   load(stage: StageData, mode: GameMode) {
     if (this.world) { this.scene.remove(this.world.group); this.world.dispose(); }
     this.stage = stage; this.mode = mode;
-    this.sfeel = stage.feel ? { ...feel, ...stage.feel } : feel;
+    this.sfeel = mergeFeel(feel, stage.feel);
     this.resize();
     this.world = new World(stage, save.settings.quality, SCENES[stage.id]);
     this.label = null;
