@@ -1,7 +1,7 @@
 // ステージの3D世界（コースの建物・背景の街・駅・架線柱・空）を組み立てる
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { StageData, BuildingData, PlatformData } from '../core/types';
+import type { SceneData, StageData, BuildingData, PlatformData } from '../core/types';
 import { CourseIndex, railZ } from '../core/physics';
 import { makeBuildingMaterial, BuildingUniforms } from './materials';
 import * as TX from './textures';
@@ -89,7 +89,8 @@ export class World {
   private adMat: THREE.MeshLambertMaterial;
   private shopMat: THREE.MeshLambertMaterial;
 
-  constructor(public stage: StageData, quality: 'low' | 'medium' | 'high') {
+  constructor(public stage: StageData, quality: 'low' | 'medium' | 'high', scene?: SceneData) {
+    const real = !!stage.realScene;
     const A = getAssets();
     const P = this.preset = TIME_PRESETS[stage.timeOfDay];
     this.uniforms.uNight.value = P.night;
@@ -158,7 +159,7 @@ export class World {
     // ---- 背景の街（シード生成）----
     const bg: { x0: number; x1: number; z0: number; z1: number; h: number; kind: number; color: number; style: number }[] = [];
     const sk = stage.skyline;
-    let z = -48;
+    let z = real ? -1e9 : -48;
     while (z > -560) {
       const depth = z > -120 ? rr(10, 20) : rr(18, 34);
       const far = Math.min(1, (-z - 48) / 400);
@@ -179,7 +180,7 @@ export class World {
       z -= depth + (R() < 0.35 ? rr(8, 14) : rr(1, 3));
     }
     // 小さな建物（コースの下・手前の空き地）
-    for (let x = -200; x < L + 200; x += rr(8, 16)) {
+    if (!real) for (let x = -200; x < L + 200; x += rr(8, 16)) {
       const zz = -40 - rr(0, 4);
       bg.push({ x0: x, x1: x + rr(6, 12), z0: zz - 6, z1: zz, h: rr(4, 7), kind: 3, color: PALETTE[Math.floor(R() * PALETTE.length)], style: Math.floor(R() * 12) });
     }
@@ -217,6 +218,7 @@ export class World {
     this.disposables.push(mRoof, mTank);
 
     // ---- 足場オブジェクト ----
+    const bubbles: THREE.BufferGeometry[] = [];
     const metal = new BoxBatch(), concrete = new BoxBatch(), glass = new BoxBatch(), ads: THREE.BufferGeometry[] = [], vents = new BoxBatch(), accent = new BoxBatch();
     for (const p of stage.platforms) {
       const zc = railZ(stage.rail, (p.x0 + p.x1) / 2);
@@ -264,6 +266,15 @@ export class World {
             metal.add((p.x0 + p.x1) / 2 + dx - 0.06, (p.x0 + p.x1) / 2 + dx + 0.06, p.bottom ?? 0, p.y - 1.2, zc + dz - 0.06, zc + dz + 0.06);
           break;
         }
+        case 'bubble': {
+          // シャボン足場（架空の補助足場：半透明の浮かぶ円盤）
+          const r = w / 2;
+          const disc = new THREE.CylinderGeometry(r, r * 0.92, 0.32, 20); disc.translate((p.x0 + p.x1) / 2, p.y - 0.16, zc);
+          bubbles.push(disc);
+          const ring = new THREE.TorusGeometry(r * 0.98, 0.06, 6, 28); ring.rotateX(Math.PI / 2); ring.translate((p.x0 + p.x1) / 2, p.y - 0.02, zc);
+          accent.addGeo(ring);
+          break;
+        }
         case 'mover': {
           const g = new THREE.Group();
           const gm = new BoxBatch();
@@ -290,6 +301,11 @@ export class World {
     const mVent = new THREE.MeshLambertMaterial({ color: 0xe6e6e0 });
     const mAccent = new THREE.MeshLambertMaterial({ color: 0x5aa0c8 });
     metal.build(mMetal, this.group); concrete.build(mConcrete, this.group); glass.build(mGlass, this.group); vents.build(mVent, this.group); accent.build(mAccent, this.group);
+    if (bubbles.length) {
+      const mBub = new THREE.MeshLambertMaterial({ color: 0x9fe8ff, emissive: 0x4fb8e0, emissiveIntensity: 0.45, transparent: true, opacity: 0.62, depthWrite: false });
+      const bm = new THREE.Mesh(mergeGeometries(bubbles), mBub); bm.renderOrder = 2; this.group.add(bm);
+      this.disposables.push(mBub);
+    }
     this.adMat = new THREE.MeshLambertMaterial({ map: A.adAtlas, emissiveMap: A.adAtlas, emissive: 0xffffff, emissiveIntensity: 0.12 + P.night * 0.85 });
     if (ads.length) this.group.add(new THREE.Mesh(mergeGeometries(ads), this.adMat));
     this.disposables.push(mMetal, mConcrete, mGlass, mVent, mAccent, this.adMat);
@@ -311,7 +327,9 @@ export class World {
     if (shopGeos.length) this.group.add(new THREE.Mesh(mergeGeometries(shopGeos), this.shopMat));
     this.disposables.push(this.shopMat);
 
+    if (real) this.buildRealScene(scene, L);
     // ---- 地面と道路 ----
+    if (!real) {
     const groundMat = new THREE.MeshLambertMaterial({ map: A.ground, color: 0xb0aca4 });
     A.ground.repeat.set(200, 80);
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(2400, 1200), groundMat);
@@ -373,6 +391,8 @@ export class World {
       }
     }
 
+    }
+
     // ---- 収集アイテム ----
     const tickets = stage.items.filter(i => i.type === 'ticket');
     const tGeo = new THREE.BoxGeometry(0.62, 0.4, 0.04);
@@ -408,6 +428,47 @@ export class World {
     }
     this.disposables.push(arrowMat);
     void quality;
+  }
+
+  /** 実データ（PLATEAU）の建物メッシュを描画する */
+  private buildRealScene(scene: SceneData | undefined, L: number) {
+    // 地面（夢洲の造成地）と海
+    const gm = new THREE.MeshLambertMaterial({ color: 0x8f8a80 });
+    const g = new THREE.Mesh(new THREE.PlaneGeometry(L + 1600, 1600), gm);
+    g.rotation.x = -Math.PI / 2; g.position.set(L / 2, -0.05, -500);
+    const sm = new THREE.MeshLambertMaterial({ color: 0x3f7fa8 });
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000), sm);
+    sea.rotation.x = -Math.PI / 2; sea.position.set(L / 2, -1.5, -500);
+    this.group.add(g, sea);
+    this.disposables.push(gm, sm);
+    if (!scene) return;
+    const dec = (b64: string) => { const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+    const toPos = (b64: string) => { const u = dec(b64); const i16 = new Int16Array(u.buffer, 0, u.length >> 1); const f = new Float32Array(i16.length); for (let i = 0; i < f.length; i++) f[i] = i16[i] * scene.scale; return f; };
+    const mk = (pos: Float32Array, color?: Float32Array) => {
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      if (color) geo.setAttribute('color', new THREE.BufferAttribute(color, 3));
+      geo.computeVertexNormals(); // 非インデックスなので面法線（フラット）
+      return geo;
+    };
+    // 大屋根リング（木の色）
+    const rp = toPos(scene.ring);
+    const rc = new Float32Array(rp.length);
+    for (let i = 0; i < rp.length; i += 9) {
+      // 高さで少し色を変えて木組みの陰影を出す
+      const y = (rp[i + 1] + rp[i + 4] + rp[i + 7]) / 3;
+      const k = 0.82 + 0.18 * Math.min(1, y / 20);
+      for (let v = 0; v < 9; v += 3) { rc[i + v] = 0.78 * k; rc[i + v + 1] = 0.56 * k; rc[i + v + 2] = 0.36 * k; }
+    }
+    const ringMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    // パビリオン（三角形ごとの色）
+    const bp = toPos(scene.bldg);
+    const tc = dec(scene.bldgTriColor);
+    const bc = new Float32Array(bp.length);
+    for (let t = 0; t < tc.length / 3; t++) for (let v = 0; v < 3; v++) { bc[t * 9 + v * 3] = tc[t * 3] / 255; bc[t * 9 + v * 3 + 1] = tc[t * 3 + 1] / 255; bc[t * 9 + v * 3 + 2] = tc[t * 3 + 2] / 255; }
+    const bMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+    this.group.add(new THREE.Mesh(mk(rp, rc), ringMat), new THREE.Mesh(mk(bp, bc), bMat));
+    this.disposables.push(ringMat, bMat);
   }
 
   resetItems() {

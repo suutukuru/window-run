@@ -5,3 +5,5 @@ test-results/
 *.log
 .DS_Store
 tests/shots/
+private/
+dist-private/

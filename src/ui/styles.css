@@ -173,6 +173,10 @@ button { font-family: inherit; }
 .fadeblack { position: absolute; inset: 0; background: #000; pointer-events: none; opacity: 0; transition: opacity .18s; }
 .fadeblack.on { opacity: 1; }
 .hidden-ind { position: absolute; right: calc(var(--pillar-r) + 12px); bottom: calc(var(--sill) + 12px); background: rgba(11,15,20,.8); color: var(--gold); border-radius: 999px; padding: 6px 14px; font-weight: 800; font-size: clamp(11px, 2vh, 15px); }
+.place-ind { position: absolute; left: calc(var(--pillar-l, 40px) + 12px); bottom: calc(var(--sill) + 12px); background: rgba(11,15,20,.78); color: #fff4e0; border-left: 4px solid #c8955c; border-radius: 8px; padding: 6px 14px; font-weight: 800; font-size: clamp(12px, 2.2vh, 17px); letter-spacing: .04em; transition: opacity .3s; }
+.place-ind.hidden { opacity: 0; }
+.stage-sep { margin: 10px 4px 2px; font-size: 12px; font-weight: 800; letter-spacing: .12em; color: #c8955c; }
+.stage-card.special .no { color: #c8955c; }
 
 /* ===== パネル（ポーズ・リザルト・設定など）===== */
 .center { align-items: center; justify-content: center; }

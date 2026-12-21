@@ -1,6 +1,6 @@
 // エンジン非依存のコースデータ型。docs/course-format.md と対応。
 export type PlatformType =
-  | 'roof' | 'station' | 'ledge' | 'sign' | 'walkway' | 'vent' | 'mover' | 'tank';
+  | 'roof' | 'station' | 'ledge' | 'sign' | 'walkway' | 'vent' | 'mover' | 'tank' | 'bubble';
 
 export interface MoveSpec { amp: number; period: number; phase: number }
 
@@ -54,7 +54,18 @@ export interface StageData {
   markers: MarkerData[];
   branches: unknown[];
   skyline: { cluster: number; clusterX: number; clusterHeight: number };
+  /** ステージ固有のカメラ設定（省略時は feel.json） */
+  camera?: { height: number };
+  /** 実データのメッシュで描画するステージ（手続き生成の街を使わない） */
+  realScene?: boolean;
+  /** 区間内の建物名（HUD表示用） */
+  labels?: { x0: number; x1: number; name: string }[];
+  /** 非公開ステージの出典表記 */
+  privateNote?: string;
 }
+
+/** 実データメッシュ（Int16 量子化座標を base64 で格納） */
+export interface SceneData { scale: number; ring: string; bldg: string; bldgTriColor: string }
 
 export interface Feel {
   gravity: number; jumpVelocity: number; doubleJumpVelocity: number; jumpCutMultiplier: number;

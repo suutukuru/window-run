@@ -1,6 +1,6 @@
 // 画面遷移とメニュー（タイトル・メイン・ステージ選択・HUD・ポーズ・リザルト・設定 ほか）
 import { Game, RunStats } from '../game';
-import { STAGES, stageIndex, stageTotals } from '../data/stages';
+import { STAGES, EXTRA_STAGES, findStage, stageIndex, stageTotals } from '../data/stages';
 import { LOOP_STATIONS, stationById } from '../data/stations';
 import type { StageData } from '../core/types';
 import { TrainState } from '../core/train';
@@ -56,6 +56,7 @@ export class App {
       onArrive: (s) => this.onArrive(s),
       onPickup: (type, s) => this.onPickup(type, s),
       onHint: (k) => this.onHint(k),
+      onLabel: (name) => { const pl = this.hudRefs.place; if (!pl) return; if (name) { pl.textContent = name; pl.classList.remove('hidden'); } else pl.classList.add('hidden'); },
       onHidden: (on) => { if (this.hudRefs.hidden) this.hudRefs.hidden.classList.toggle('hidden', !on || this.game.mode !== 'play'); },
     };
     document.addEventListener('visibilitychange', () => {
@@ -277,6 +278,22 @@ export class App {
       });
       const more = h('div', { class: 'stage-card locked' }, h('div', { class: 'no' }, '…'), h('div', { class: 'info' }, h('div', { class: 'name' }, save.settings.lang === 'ja' ? `${stName('nishikujo')} → ${stName('osaka')}（一周）` : `${stName('nishikujo')} → ${stName('osaka')} (full loop)`), h('div', { class: 'meta' }, t('comingSoon'))));
       list.appendChild(more);
+      // 非公開ステージ（個人利用データ。非公開ビルドにのみ存在）
+      if (EXTRA_STAGES.length) {
+        list.appendChild(h('div', { class: 'stage-sep' }, save.settings.lang === 'ja' ? 'とくべつ便（非公開）' : 'SPECIAL (PRIVATE)'));
+        for (const st of EXTRA_STAGES) {
+          const rec = save.stages[st.id]; const tot = stageTotals(st);
+          list.appendChild(h('div', { class: 'stage-card special', tabindex: '0', role: 'button', onclick: () => this.startStage(st.id) },
+            h('div', { class: 'no' }, '★'),
+            h('div', { class: 'info' },
+              h('div', { class: 'name' }, stName(st.from), h('span', { class: 'arrow' }, '→'), stName(st.to)),
+              h('div', { class: 'meta' },
+                h('span', null, `${(st.length / 1000).toFixed(1)}${t('km')}`),
+                h('span', null, `${t('tickets')} `, h('b', null, `${rec?.bestTickets ?? 0}/${tot.tickets}`)),
+                h('span', { style: 'opacity:.7' }, st.privateNote ?? ''))),
+            h('div', { class: `rank-badge ${rec?.bestRank ?? ''}` }, rec?.bestRank || '—')));
+        }
+      }
       const ok = unlocked(sel);
       (departBtn as HTMLButtonElement).disabled = !ok;
       lockmsg.textContent = ok ? '' : t('stageLocked');
@@ -457,7 +474,7 @@ export class App {
   // ===== ゲーム =====
   startStage(id: string) {
     this.stageId = id;
-    const st = STAGES[stageIndex(id)];
+    const st = findStage(id);
     audio.unlock();
     const fade = h('div', { class: 'fadeblack' }); document.getElementById('app')!.appendChild(fade);
     requestAnimationFrame(() => fade.classList.add('on'));
@@ -488,8 +505,9 @@ export class App {
     const center = h('div', { class: 'countdown' });
     const hint = h('div', { class: 'hint hidden' });
     const hidden = h('div', { class: 'hidden-ind hidden' }, save.settings.lang === 'ja' ? '◐ 建物の陰を通過中' : '◐ Behind a building');
-    this.hud.append(h('div', { class: 'lcd' }, lbl, nm, h('div', { class: 'prog' }, bar, train)), h('div', { class: 'counters' }, tkChip, stampChip), pauseBtn, center, hint, hidden);
-    this.hudRefs = { bar, train, lbl, nm, tk, tkChip, stamps, center, hint, hidden };
+    const place = h('div', { class: 'place-ind hidden' });
+    this.hud.append(h('div', { class: 'lcd' }, lbl, nm, h('div', { class: 'prog' }, bar, train)), h('div', { class: 'counters' }, tkChip, stampChip), pauseBtn, center, hint, hidden, place);
+    this.hudRefs = { bar, train, lbl, nm, tk, tkChip, stamps, center, hint, hidden, place };
     this.setLcd('departing', st.from);
   }
   private lcdKey = '';
@@ -599,7 +617,7 @@ export class App {
     r.stamps = r.stamps.map((v, i) => v || !!s.stamps[i]);
     persist();
     const idx = stageIndex(st.id);
-    const nextSt = STAGES[idx + 1];
+    const nextSt = idx >= 0 ? STAGES[idx + 1] : undefined;
     const newlyUnlocked = !wasCleared && !!nextSt;
     audio.playSong('result');
     setTimeout(() => audio.play(rank === 'S' ? 'rankS' : 'select'), 900);

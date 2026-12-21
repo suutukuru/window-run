@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import feelJson from './config/feel.json';
 import type { Feel, StageData } from './core/types';
+import { SCENES } from './data/stages';
 import { buildCourse, CourseIndex, newPlayer, PlayerState, railZ, stepPlayer, Input as SimInput } from './core/physics';
 import { TrainState } from './core/train';
 import { Autopilot } from './core/autopilot';
@@ -28,6 +29,8 @@ export interface GameEvents {
   onPickup?(type: 'ticket' | 'stamp', stats: RunStats): void;
   onHint?(key: string | null): void;
   onHidden?(on: boolean): void;
+  /** 実データステージで、いま上にいる建物の名前 */
+  onLabel?(name: string | null): void;
 }
 
 export class InputState {
@@ -156,7 +159,8 @@ export class Game {
   load(stage: StageData, mode: GameMode) {
     if (this.world) { this.scene.remove(this.world.group); this.world.dispose(); }
     this.stage = stage; this.mode = mode;
-    this.world = new World(stage, save.settings.quality);
+    this.world = new World(stage, save.settings.quality, SCENES[stage.id]);
+    this.label = null;
     this.scene.add(this.world.group);
     const P = this.world.preset;
     this.scene.fog = new THREE.Fog(P.fog, P.fogNear, P.fogFar);
@@ -174,6 +178,11 @@ export class Game {
   }
 
   /** 駅間の最初（または中間地点）からやり直す */
+  private label: string | null = null;
+  private camAlt = 0;
+  /** カメラの高さ（実データステージは空飛ぶ車両として足場の高さに追従） */
+  private baseCamY() { return this.stage.camera?.height ?? feel.camera.height; }
+
   reset(fromCheckpoint: boolean) {
     const cp = fromCheckpoint ? this.checkpoint : 0;
     this.train.reset(cp, cp > 0 ? this.stage.train.vmax : 0);
@@ -193,7 +202,8 @@ export class Game {
     this.countdownN = -1;
     this.phaseT = 0;
     this.lookY = startY + 1;
-    this.camPitch = Math.atan2(this.lookY - feel.camera.height, 14);
+    this.camAlt = this.stage.realScene ? Math.max(this.baseCamY(), startY + 5) : this.baseCamY();
+    this.camPitch = Math.atan2(this.lookY - this.camAlt, 14);
     this.combo = 0;
     this.wasHidden = false;
     this.events.onHidden?.(false);
@@ -285,6 +295,7 @@ export class Game {
 
     // ヒント（最初のステージのみ）
     if (mode === 'play' && save.settings.hints) this.updateHints();
+    this.updateLabel();
 
     if (p.dead) {
       this.phase = 'dying'; this.phaseT = 0;
@@ -299,6 +310,13 @@ export class Game {
       if (mode === 'attract') { this.reset(false); return; }
       this.events.onArrive?.(this.stats);
     }
+  }
+
+  private updateLabel() {
+    const L = this.stage.labels; if (!L) return;
+    const x = this.player.x;
+    const hit = L.find(l => x >= l.x0 && x <= l.x1)?.name ?? null;
+    if (hit !== this.label) { this.label = hit; this.events.onLabel?.(hit); }
   }
 
   private updateHints() {
@@ -345,7 +363,11 @@ export class Game {
     // カメラ（電車内の固定視点。頭の向きだけ上下に追従）
     this.camBias += (this.camBiasTarget - this.camBias) * Math.min(1, dt * 1.5);
     const camX = this.train.s - C.anchor - this.camBias;
-    let camY = C.height;
+    if (this.stage.realScene) {
+      const want = Math.max(this.baseCamY(), (p.grounded ? p.y : p.lastGroundY) + 5);
+      this.camAlt += (want - this.camAlt) * Math.min(1, dt * 0.9);
+    }
+    let camY = this.camAlt;
     let roll = 0, pitchJ = 0;
     if (!reduced) {
       const v = this.train.v;

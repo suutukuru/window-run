@@ -16,3 +16,14 @@
 2. 変換：CityGML → glTF（PLATEAU GIS Converter 等）→ 線路沿い幅 ±300m を切り出し、平面直角座標系第VI系から「線路に沿った x / 奥行き z」へ座標変換するスクリプトを `scripts/plateau/` に置く。
 3. 建物ごとの高さ・フットプリントを `buildings` に変換し、レールが通る屋上から `platforms` を自動生成 → 生成スクリプトで足場（看板・ベランダ等）を補う。
 4. 出典表記：「3D都市モデル（Project PLATEAU）国土交通省」をタイトル・クレジット・配布ページに表記。
+
+## 非公開ステージ：大阪・関西万博会場（個人利用のみ）
+
+| 項目 | 内容 |
+|---|---|
+| データ | 2025年大阪・関西万博 3D都市モデル（Project PLATEAU, 国土交通省）https://www.geospatial.jp/ckan/dataset/plateau-27999-osaka-shi-2025 |
+| ライセンス | **営利目的の利用は一切不可**（データセット独自の利用条件）。オーナー個人のテストプレイ専用 |
+| 扱い | 元データ・変換データは `private/`（.gitignore 済み）にのみ置く。公開リポジトリ・公開ビルド・販売版には含めない |
+| ビルド | `npm run build:private`（`PRIVATE=1` のときだけ `@private-stages` が `private/expo/index.ts` に差し替わる。通常ビルドは空モジュール） |
+| 変換手順 | ① CityGML を `private/expo/raw/udx/` に展開 ② `npm run expo:extract`（建物＋大屋根リングを三角形化）③ `npm run expo:build`（弦状の横断コースを選び、屋根の断面から足場を作成。自動検証しながら架空の「シャボン足場」を追加） |
+| 表現 | 万博のロゴ・公式キャラクターは使わない。パビリオンの色は見分けやすさのための架空配色。 |

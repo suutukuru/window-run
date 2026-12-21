@@ -10,7 +10,10 @@
     "typecheck": "tsc --noEmit -p .",
     "gen:courses": "tsx scripts/gen-course.ts",
     "validate": "tsx scripts/validate.ts && tsx scripts/validate.ts --noglide",
-    "test": "node tests/smoke.mjs"
+    "test": "node tests/smoke.mjs",
+    "build:private": "PRIVATE=1 SINGLE=1 vite build",
+    "expo:extract": "python3 -I scripts/expo/extract.py private/expo/raw/udx private/expo",
+    "expo:build": "tsx scripts/expo/build-stage.ts"
   },
   "repository": {
     "type": "git",
