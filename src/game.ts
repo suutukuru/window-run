@@ -20,13 +20,15 @@ const DT = 1 / 120;
 const DEBUG_AUTOPLAY = typeof location !== 'undefined' && /[?&]autoplay=1/.test(location.search);
 
 export type GameMode = 'play' | 'attract';
-export type GamePhase = 'countdown' | 'run' | 'dying' | 'arrived' | 'idle';
+export type GamePhase = 'countdown' | 'run' | 'dying' | 'missed' | 'arrived' | 'idle';
 
 export interface RunStats { tickets: number; stamps: boolean[]; misses: number; usedCheckpoint: boolean; time: number }
 export interface GameEvents {
   onCountdown?(n: number): void;
   onMiss?(cause: string): void;
   onRespawn?(fromCheckpoint: boolean): void;
+  /** 指定するとミス後に自動リトライせず、選択を待つ（テスト用の「続きから」） */
+  onMissChoice?(): void;
   onArrive?(stats: RunStats): void;
   onPickup?(type: 'ticket' | 'stamp', stats: RunStats): void;
   onHint?(key: string | null): void;
@@ -199,13 +201,34 @@ export class Game {
   /** カメラの高さ（実データステージは空飛ぶ車両として足場の高さに追従） */
   private baseCamY() { return this.stage.camera?.height ?? feel.camera.height; }
 
+  /** 接地中の安全な位置の履歴（「続きから」用） */
+  private safe: { x: number; y: number; s: number; v: number; t: number }[] = [];
+  private safeT = 0;
+  private deathT = 0;
+
   reset(fromCheckpoint: boolean) {
     const cp = fromCheckpoint ? this.checkpoint : 0;
     this.train.reset(cp, cp > 0 ? this.stage.train.vmax : 0);
     const startY = this.course.floorBelow(cp, 100, 0.3, 0)?.top ?? this.stage.platforms[0].y;
-    this.player = newPlayer(cp, startY);
-    this.t = cp > 0 ? this.timeAt(cp) : 0;
-    if (!fromCheckpoint) {
+    this.respawnAt(cp, startY, cp > 0 ? this.timeAt(cp) : 0, !fromCheckpoint);
+    if (!fromCheckpoint) this.safe = [];
+  }
+
+  /** ミスした少し前の安全な位置から再開する（アイテム・時間はそのまま） */
+  continueFromMiss() {
+    const pick = [...this.safe].reverse().find(q => q.t <= this.deathT - 1.4) ?? this.safe[0];
+    if (!pick) { this.reset(false); return; }
+    this.safe = this.safe.filter(q => q.t <= pick.t);
+    this.stats.usedCheckpoint = true;
+    this.train.reset(pick.s, pick.v);
+    this.respawnAt(pick.x, pick.y, pick.t, false);
+  }
+
+  private respawnAt(x: number, y: number, t: number, full: boolean) {
+    const startY = y;
+    this.player = newPlayer(x, startY);
+    this.t = t;
+    if (full) {
       this.world!.resetItems();
       this.stats.tickets = 0; this.stats.stamps = this.stats.stamps.map(() => false); this.stats.usedCheckpoint = false;
       this.stats.time = 0;
@@ -258,6 +281,11 @@ export class Game {
     if (this.phase === 'dying') {
       // 落下を少し見せてからリトライ
       this.player.vy -= feel.gravity * DT; this.player.y += this.player.vy * DT;
+      if (this.phaseT > 0.85 && mode === 'play' && this.events.onMissChoice) {
+        this.phase = 'missed'; this.phaseT = 0;
+        this.events.onMissChoice();
+        return;
+      }
       if (this.phaseT > 0.85) {
         const useCp = save.settings.assistCheckpoints && this.checkpoint > 0 && mode === 'play';
         if (useCp) this.stats.usedCheckpoint = true;
@@ -267,7 +295,7 @@ export class Game {
       this.train.step(DT); this.t += DT;
       return;
     }
-    if (this.phase === 'arrived') { this.t += DT; return; }
+    if (this.phase === 'arrived' || this.phase === 'missed') { this.t += DT; return; }
     if (this.phase !== 'run') return;
 
     this.train.step(DT);
@@ -282,6 +310,17 @@ export class Game {
     if (p.landed > 3) { audio.play('land', p.landed); { const w = this.wpos(p.x, p.y); this.effects.dust(w.x, p.y, w.z, Math.min(16, 4 + p.landed)); } if (p.landed > 14 && !save.settings.reducedMotion) this.shake = 0.12; }
     if (p.bonk > 0.34) audio.play('bonk');
     if (p.gliding && this.character.canopyOpen < 0.1) audio.play('glide');
+
+    // 安全な位置を記録（動く足場の上は除く）
+    this.safeT -= DT;
+    if (p.grounded && !p.dead && this.safeT <= 0) {
+      const g = p.ground >= 0 ? this.course.platforms[p.ground] : undefined;
+      if (!g?.move) {
+        this.safe.push({ x: p.x, y: p.y, s: this.train.s, v: this.train.v, t: this.t });
+        if (this.safe.length > 40) this.safe.shift();
+      }
+      this.safeT = 0.25;
+    }
 
     // 中間地点
     for (const cp of this.stage.checkpoints) if (p.grounded && p.x >= cp && this.checkpoint < cp) this.checkpoint = cp;
@@ -314,7 +353,7 @@ export class Game {
     this.updateLabel();
 
     if (p.dead) {
-      this.phase = 'dying'; this.phaseT = 0;
+      this.phase = 'dying'; this.phaseT = 0; this.deathT = this.t;
       this.stats.misses++;
       if (mode === 'play') { audio.play('miss'); if (!save.settings.reducedMotion) this.shake = 0.25; }
       this.events.onMiss?.(p.dead);

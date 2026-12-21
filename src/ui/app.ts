@@ -54,6 +54,7 @@ export class App {
       onCountdown: (n) => this.onCountdown(n),
       onMiss: (c) => this.onMiss(c),
       onRespawn: (cp) => this.onRespawn(cp),
+      onMissChoice: () => this.showMissChoice(),
       onArrive: (s) => this.onArrive(s),
       onPickup: (type, s) => this.onPickup(type, s),
       onHint: (k) => this.onHint(k),
@@ -568,6 +569,31 @@ export class App {
     if (this.game.mode !== 'play') return;
     this.updateCounters(this.game.stats);
     if (cp) this.toast(t('checkpoint'), 1200);
+  }
+  /** ミス後の選択（テスト用：続きから／最初から） */
+  private showMissChoice() {
+    if (this.currentName !== 'game') return;
+    this.game.input.enabled = false; this.game.input.clear();
+    const after = () => {
+      this.closeOverlay();
+      this.updateCounters(this.game.stats);
+      this.game.input.enabled = true; this.game.input.clear();
+      this.hudRefs.hint?.classList.add('hidden');
+      audio.play('select');
+    };
+    const cont = () => { this.game.continueFromMiss(); after(); };
+    const el = h('div', { class: 'screen center scrim-full in miss-choice', style: 'z-index:5' },
+      h('div', { class: 'panel pause-panel' },
+        h('div', { class: 'kicker' }, `${t('miss')} · ${Math.round(this.game.progress * 100)}%`),
+        h('h2', null, t('contMiss') + '？'),
+        btn(t('contMiss'), cont, 'primary big autofocus', 'play'),
+        btn(t('fromStart'), () => { this.game.reset(false); after(); }, '', 'retry'),
+        btn(t('quit'), () => { this.closeOverlay(); this.quitToMenu(); }, 'ghost', 'home', 'back'),
+        h('div', { style: 'color:var(--muted);font-size:12px;padding-top:6px' }, t('missTest'))));
+    this.overlay = el;
+    document.getElementById('screens')!.appendChild(el);
+    this.nav.root = el; this.nav.onBack = cont;
+    setTimeout(() => this.nav.focusFirst('.autofocus'), 30);
   }
   private onPickup(_type: string, s: RunStats) { if (this.game.mode === 'play') this.updateCounters(s, true); }
   private updateCounters(s: RunStats, bump = false) {
