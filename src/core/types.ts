@@ -55,13 +55,16 @@ export interface StageData {
   branches: unknown[];
   skyline: { cluster: number; clusterX: number; clusterHeight: number };
   /** ステージ固有のカメラ設定（省略時は feel.json） */
-  camera?: { height: number };
+  /** fixed = 高さを固定（乗り物が決まった高さを走る）、hfov = 水平画角の上書き */
+  camera?: { height: number; fixed?: boolean; hfov?: number };
   /** 円周コース（省略時は直線）。cx, cz = 中心、r = キャラが走る半径、theta0 = x=0 の角度 */
-  path?: { kind: 'circle'; cx: number; cz: number; r: number; theta0: number; rail?: number };
+  path?: { kind: 'circle'; cx: number; cz: number; r: number; theta0: number; rail?: number; camR?: number; inward?: boolean };
   /** ステージ固有の操作感の上書き（例：二段ジャンプを高く） */
   feel?: { jumpVelocity?: number; doubleJumpVelocity?: number };
   /** 実データのメッシュで描画するステージ（手続き生成の街を使わない） */
   realScene?: boolean;
+  /** 円形の手すり（リングの内縁など）。heights は 2° ごとのデッキの高さ */
+  railing?: { cx: number; cz: number; r: number; heights: number[] };
   /** 区間内の建物名（HUD表示用） */
   labels?: { x0: number; x1: number; name: string }[];
   /** 非公開ステージの出典表記 */
@@ -71,7 +74,7 @@ export interface StageData {
 /** 実データメッシュ（Int16 量子化座標を base64 で格納） */
 export interface SceneData {
   scale: number;
-  /** page = テクスチャのページ番号（-1 = テクスチャなし・三角形ごとの色） */
+  /** page = テクスチャのページ番号（-1 = テクスチャなし・三角形ごとの色、-2 = テクスチャなしの木部：木目を貼る） */
   groups: { page: number; pos: string; uv?: string; triColor?: string }[];
   pages: number;
   /** ページ画像の URL（ビルド時に埋め込み） */

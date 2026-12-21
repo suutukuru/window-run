@@ -170,3 +170,24 @@ export function makeToonGradient() {
   t.minFilter = THREE.NearestFilter; t.magFilter = THREE.NearestFilter; t.needsUpdate = true;
   return t;
 }
+
+// 木のデッキ（板張り）。u = 進行方向（板の長さ方向）、v = 板の幅方向
+export function makeWoodDeckTexture() {
+  const [c, g] = canvas(512, 512);
+  const W = 512, boards = 8, bw = W / boards;
+  for (let b = 0; b < boards; b++) {
+    const base = 150 + Math.random() * 30;
+    g.fillStyle = `rgb(${base + 40},${base + 8},${base - 40})`; g.fillRect(0, b * bw, W, bw);
+    // 木目
+    for (let k = 0; k < 18; k++) {
+      g.strokeStyle = `rgba(90,55,25,${0.08 + Math.random() * 0.12})`; g.lineWidth = 1 + Math.random() * 1.5;
+      const y = b * bw + Math.random() * bw; g.beginPath(); g.moveTo(0, y);
+      for (let x = 0; x <= W; x += 32) g.lineTo(x, y + Math.sin(x * 0.02 + k) * 2);
+      g.stroke();
+    }
+    // 板の継ぎ目（縦）と隙間（横）
+    g.fillStyle = 'rgba(40,24,10,0.55)'; g.fillRect(0, b * bw, W, 2);
+    const off = Math.random() * W; g.fillRect((off) % W, b * bw, 3, bw);
+  }
+  const t = tex(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}

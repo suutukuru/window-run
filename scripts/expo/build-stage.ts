@@ -54,6 +54,13 @@ console.log('ring radius', rIn.toFixed(1), rOut.toFixed(1));
 // ---- 周回コース：リングの内側で、屋根がいちばん多く並ぶ半径を選ぶ ----
 // キャラは半径 R の円を一周し、カメラは内側の円（R - 17）を回って外向き（リングの方）を見る
 const RAIL = -17;
+if (process.env.RINGH) {
+  for (const rr of [300, 303, 305, 308, 311, 315, 320, 325, 330, 335, 340]) {
+    const hs: number[] = []; for (let k = 0; k < 720; k++) { const th = k / 720 * 2 * Math.PI; hs.push(hAt(rr * Math.cos(th), rr * Math.sin(th))[0]); }
+    hs.sort((a, b) => a - b); console.log(rr, 'p10', hs[72].toFixed(1), 'med', hs[360].toFixed(1), 'p90', hs[648].toFixed(1));
+  }
+  process.exit(0);
+}
 if (process.env.ANALYZE) {
   for (let R = 120; R <= rIn - 8; R += 10) {
     const n = Math.floor(2 * Math.PI * R / 2); let c0 = 0, c8 = 0, c14 = 0;
@@ -68,15 +75,40 @@ if (process.env.ANALYZE) {
   process.exit(0);
 }
 // 円から ±WANDER m までは道筋をずらして、屋根の上を通るようにする（動的計画法）
-const WANDER = 8;
+// カメラ（乗り物）は大屋根リングの上（半径 CAMR、デッキ高さ + 目線）を回り、中心向きに見る。
+// キャラはリングのすぐ内側（半径 R の円から DMIN〜DMAX m ずらした道筋）を走る
+// リングの中心と内側の縁（内縁の点に円を当てはめて求める）
+const RING_FIT = (() => {
+  const pts: [number, number][] = [];
+  const bins = new Map<number, [number, number, number]>();
+  for (const f of F) if (f.kind === 'ring') for (let i = 0; i < f.pos.length; i += 3) {
+    if (f.pos[i + 1] < 10) continue;
+    const x = f.pos[i], z = f.pos[i + 2], r = Math.hypot(x, z), b = Math.floor((Math.atan2(z, x) + Math.PI) / Math.PI * 360);
+    const cur = bins.get(b); if (!cur || r < cur[0]) bins.set(b, [r, x, z]);
+  }
+  for (const [, v] of bins) pts.push([v[1], v[2]]);
+  // 代数的最小二乗：x²+z² = 2ax + 2bz + c
+  let sxx = 0, sxz = 0, szz = 0, sx = 0, sz = 0, n = 0, sxw = 0, szw = 0, sw = 0;
+  for (const [x, z] of pts) { const w = x * x + z * z; sxx += x * x; sxz += x * z; szz += z * z; sx += x; sz += z; n++; sxw += x * w; szw += z * w; sw += w; }
+  const M = [[4 * sxx, 4 * sxz, 2 * sx], [4 * sxz, 4 * szz, 2 * sz], [2 * sx, 2 * sz, n]], v = [2 * sxw, 2 * szw, sw];
+  const det = (m: number[][]) => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+  const D0 = det(M), sol = [0, 1, 2].map(k => det(M.map((row, i) => row.map((c, j) => (j === k ? v[i] : c)))) / D0);
+  const [a, b, c] = sol;
+  return { cx: a, cz: b, rin: Math.sqrt(c + a * a + b * b) };
+})();
+const CX = RING_FIT.cx, CZ = RING_FIT.cz;
+console.log('ring fit center', CX.toFixed(2), CZ.toFixed(2), 'inner radius', RING_FIT.rin.toFixed(1));
+const CAMR = RING_FIT.rin + 2.6, EYE = 14.6;
+const DMIN = -22, DMAX = 6;
+const WANDER = -DMIN;
 const planPath = (R: number) => {
   const n = Math.floor(2 * Math.PI * R); // 1m ごと
-  const D = 2 * WANDER + 1;
-  const roof = (k: number, d: number) => { const th = k / R; const [h] = hAt((R + d) * Math.cos(th), (R + d) * Math.sin(th)); return h > 3; };
+  const D = DMAX - DMIN + 1;
+  const roof = (k: number, d: number) => { const th = k / R; const [h] = hAt(CX + (R + d) * Math.cos(th), CZ + (R + d) * Math.sin(th)); return h > 3; };
   const cost = new Float32Array(n * D), from = new Int8Array(n * D);
   for (let k = 0; k < n; k++) for (let j = 0; j < D; j++) {
     const d = j - WANDER;
-    const here = (roof(k, d) ? 0 : 1) + Math.abs(d) * 0.01;
+    const here = (roof(k, d) ? 0 : 1) + Math.abs(d) * 0.012;
     if (k === 0) { cost[j] = here; continue; }
     let best = Infinity, bj = 0;
     for (const dj of [-1, 0, 1]) { const q = j + dj; if (q < 0 || q >= D) continue; const c = cost[(k - 1) * D + q] + Math.abs(dj) * 0.15; if (c < best) { best = c; bj = dj; } }
@@ -92,7 +124,7 @@ const planPath = (R: number) => {
   return { ds: sm, cov: cov / n };
 };
 let bestR = 0, bestScore = -1, bestDs = new Float32Array(0);
-for (let R = 150; R <= 200; R += 5) {
+for (let R = Math.round(RING_FIT.rin) - 30; R <= Math.round(RING_FIT.rin) - 14; R += 4) {
   const { ds, cov } = planPath(R);
   const score = cov * 100 + R * 0.02;
   console.log('R', R, 'cover', cov.toFixed(2));
@@ -103,10 +135,10 @@ const dAtWorld = (t: number) => { const n = bestDs.length; const k = ((t % n) + 
 const circleProfile = (R: number, th0: number, t0: number, t1: number) => {
   const out: { t: number; h: number; o: number; d: number }[] = [];
   for (let t = t0; t <= t1; t += 0.5) {
-    const th = th0 + t / R, c = Math.cos(th), sn = Math.sin(th);
+    const th = th0 - t / R, c = Math.cos(th), sn = Math.sin(th); // 中心向きに見て右へ進む＝角度は減る
     const d0 = dAtWorld(th * R);
     let best = 0, bo = -1;
-    for (const d of [-0.6, 0, 0.6]) { const [h, o] = hAt((R + d0 + d) * c, (R + d0 + d) * sn); if (h > best) { best = h; bo = o; } }
+    for (const d of [-0.6, 0, 0.6]) { const [h, o] = hAt(CX + (R + d0 + d) * c, CZ + (R + d0 + d) * sn); if (h > best) { best = h; bo = o; } }
     out.push({ t, h: best, o: bo, d: d0 });
   }
   return out;
@@ -116,15 +148,17 @@ let TH0 = 0;
 {
   const out = circleProfile(R, 0, 0, 2 * Math.PI * R);
   let bestLen = 0, bestT = 0, st = -1;
-  out.forEach((q, i) => { if (q.h > 3) { if (st < 0) st = i; const len = (i - st) * 0.5; if (len > bestLen) { bestLen = len; bestT = out[st].t; } } else st = -1; });
-  TH0 = (bestT + 3) / R;
+  // 高さ 6m 以上で、高さがほぼ一定の長い屋根を出発点にする
+  out.forEach((q, i) => { if (q.h > 6 && (st < 0 || Math.abs(q.h - out[st].h) < 1.2)) { if (st < 0) st = i; const len = (i - st) * 0.5; if (len > bestLen) { bestLen = len; bestT = out[st].t; } } else st = q.h > 6 ? i : -1; });
+  console.log('start roof length', bestLen);
+  TH0 = -(bestT + 3) / R;
 }
 const L = Math.floor(2 * Math.PI * R);
 console.log('circle R', R, 'score', bestScore.toFixed(1), 'length', L, 'theta0', TH0.toFixed(3));
 const PROF = circleProfile(R, TH0, -6, L + 12);
 // レール（奥行き）：円からのずれ d を z に。外向き（リング側）ほど奥
 const railPts: [number, number][] = [];
-for (let x = -500; x <= L + 500; x += 2) { const q = PROF[Math.max(0, Math.min(PROF.length - 1, Math.round((x + 6) / 0.5)))]; railPts.push([x, +(RAIL - (x < -6 || x > L + 12 ? dAtWorld((TH0 + x / R) * R) : q.d)).toFixed(2)]); }
+for (let x = -500; x <= L + 500; x += 2) { const q = PROF[Math.max(0, Math.min(PROF.length - 1, Math.round((x + 6) / 0.5)))]; const d = x < -6 || x > L + 12 ? dAtWorld((TH0 - x / R) * R) : q.d; railPts.push([x, +(-(CAMR - (R + d))).toFixed(2)]); }
 
 // ---- 足場：円周プロファイルから ----
 const platforms: PlatformData[] = [];
@@ -151,7 +185,7 @@ const helpers: PlatformData[] = [];
 const stage: StageData & Record<string, unknown> = {
   id: 'expo-ring', version: 2, from: 'expo-ring-w', to: 'expo-ring-w', side: 'left', length: L, timeOfDay: 'day', seed: 2025, difficulty: 0.45,
   feel: STAGE_FEEL,
-  path: { kind: 'circle', cx: 0, cz: 0, r: R, theta0: +TH0.toFixed(5), rail: RAIL },
+  path: { kind: 'circle', cx: +CX.toFixed(3), cz: +CZ.toFixed(3), r: R, theta0: +TH0.toFixed(5), camR: CAMR, inward: true },
   train: { vmax: 9, accel: 1.4, decel: 1.5 }, rail: railPts, platforms: [], buildings: [], items: [], hidden: [], checkpoints: [],
   signs: [], markers: [], branches: [], skyline: { cluster: 0, clusterX: 0, clusterHeight: 0 },
 };
@@ -178,6 +212,21 @@ const run = (fromX: number) => {
   }
   return { ok: tr.arrived && !pl.dead, pl, lastGround, t };
 };
+// 高い段差の手前に、上端から下りる階段状のシャボン足場を置く（既にある段は飛ばす）
+const addStairs = (wx: number, wy: number, y: number, extra: number) => {
+  // 高い壁の手前に、ガラスの階段（中身の詰まった半透明の段）を置く。1段 2.0m・奥行き 3.2m
+  let added = false;
+  const run = 3.2 + (extra % 3) * 0.8;
+  for (let j = 0; ; j++) {
+    const sy = wy - 2.0 * (j + 1);
+    if (sy < y + 0.5) break;
+    const x1 = wx - 0.02 - run * j, x0 = x1 - run;
+    if (helpers.some(h => h.solid && Math.abs(h.x1 - x1) < 0.4 && Math.abs(h.y - sy) < 0.4)) continue;
+    helpers.push({ type: 'bubble' as PlatformData['type'], x0: +x0.toFixed(2), x1: +x1.toFixed(2), y: +sy.toFixed(2), solid: true, bottom: +(Math.min(y, sy - 0.5) - 0.3).toFixed(2), style: 1 });
+    added = true;
+  }
+  return added;
+};
 let fromX = 1e9, lastFail = -1, sameFail = 0;
 for (let it = 0; it < 600; it++) {
   const r = run(fromX);
@@ -195,29 +244,33 @@ for (let it = 0; it < 600; it++) {
     // 高い壁：壁の上端の少し下から手前へ、階段状にシャボン足場を並べる
     const w = stage.platforms.filter(p => p.solid && p.x0 > x - 0.5 && p.y > y + feel.player.stepHeight).sort((a, b) => a.x0 - b.x0)[0];
     const wx = w ? w.x0 : x + 3, wy = w ? w.y : y + 3;
-    // 必要な段数ぶん、壁の上端から手前へ下りる階段を一度に置く（既にある段は飛ばす）
-    const steps = Math.max(1, Math.ceil((wy - y) / 1.5) - 1);
-    let added = false;
-    for (let j = 0; j < steps + sameFail; j++) {
-      const sx = wx - 3.4 - 4.5 * j, sy = wy - 1.5 * (j + 1);
-      if (sy < 3) break;
-      if (helpers.some(h => Math.abs(h.x0 - sx) < 1 && Math.abs(h.y - sy) < 0.5)) continue;
-      helpers.push({ type: 'bubble' as PlatformData['type'], x0: +sx.toFixed(2), x1: +(sx + 2.6).toFixed(2), y: +sy.toFixed(2), solid: false, bottom: sy - 0.5, style: 0 });
-      added = true;
-    }
+    const added = addStairs(wx, wy, y, sameFail);
     hx = wx - 3.0; hy = wy - 1.8;
     if (added) { if (it % 25 === 0) console.log('iter', it, 'wall at', wx.toFixed(1), 'helpers', helpers.length); continue; }
     hx = wx - 2.0; hy = wy; // 最後の手段：壁の上端と同じ高さを手前へ延ばす
     if (sameFail > 6) { console.log('give up wall at', wx); break; }
   } else if (r.pl.dead === 'fall') {
-    // 落ちた地点の手前にある最後の足場の端から、次の足場までの間に置く
+    // 踏み切った足場の端（または落ちた地点の手前の足場の端）から、次の足場までの間に置く
     const before = stage.platforms.filter(p => p.x1 <= r.pl.x + 0.3 && p.x1 >= x - 0.5).sort((a, b) => b.x1 - a.x1)[0];
-    const e2 = before ? before.x1 : edge, y2 = before ? before.y : y;
-    const n2 = stage.platforms.filter(p => p.x0 > e2 + 0.2 && p.x1 - p.x0 >= 2.5).sort((a, b) => a.x0 - b.x0)[0];
-    if (!n2) break;
-    const gap = n2.x0 - e2, dy = n2.y - y2;
-    hx = Math.max(e2 + 1.0, e2 + Math.min(gap * 0.5, 5) - 1.2 - (sameFail % 3) * 0.8);
-    hy = dy > 1.5 ? y2 + Math.min(2.0, dy * 0.6) : Math.max(Math.min(n2.y, y2 + 1), y2 - 1.5) - (gap > 8 ? 0.3 : 0);
+    const cands = [{ e: edge, y }, ...(before ? [{ e: before.x1, y: before.y }] : [])];
+    let placed = false;
+    hx = 0; hy = 0;
+    for (const cd of cands) {
+      const n2 = stage.platforms.filter(p => p.x0 > cd.e + 0.2 && p.x1 - p.x0 >= 2.5).sort((a, b) => a.x0 - b.x0)[0];
+      if (!n2) continue;
+      const gap = n2.x0 - cd.e, dy = n2.y - cd.y;
+      if (dy > 2.4 && addStairs(n2.x0, n2.y, cd.y, sameFail)) { placed = true; break; }
+      let cx = Math.max(cd.e + 1.0, cd.e + Math.min(gap * 0.5, 4.5) - 1.6);
+      let cy = dy > 1.5 ? cd.y + Math.min(2.0, dy * 0.6) : Math.max(Math.min(n2.y, cd.y + 1), cd.y - 1.5) - (gap > 8 ? 0.3 : 0);
+      cy = Math.max(3, cy);
+      for (let tries = 0; tries < 6 && helpers.some(h => Math.abs(h.x0 - cx) < 1 && Math.abs(h.y - cy) < 0.5); tries++) { cx -= 0.9; cy += 0.5; }
+      if (helpers.some(h => Math.abs(h.x0 - cx) < 1 && Math.abs(h.y - cy) < 0.5)) continue;
+      hx = cx; hy = cy; placed = true;
+      helpers.push({ type: 'bubble' as PlatformData['type'], x0: +hx.toFixed(2), x1: +(hx + 3.4).toFixed(2), y: +hy.toFixed(2), solid: false, bottom: hy - 0.5, style: 0 });
+      break;
+    }
+    if (!placed) { console.log('give up fall at', x.toFixed(1)); break; }
+    continue;
   } else if (next) {
     const gap = next.x0 - edge;
     const dy = next.y - y;
@@ -246,35 +299,50 @@ for (let k = 0; k < 3 && named.length; k++) {
 }
 stage.items = items;
 (stage as Record<string, unknown>).labels = labels.map(l => ({ x0: +l.x0.toFixed(1), x1: +l.x1.toFixed(1), name: l.name })).filter(l => l.name);
-(stage as Record<string, unknown>).camera = { height: Math.max(14, Math.round(Math.max(...platforms.map(p => p.y)) * 0.8)) };
+(stage as Record<string, unknown>).camera = { height: EYE, fixed: true, hfov: 62 };
 (stage as Record<string, unknown>).realScene = true;
+// リング内縁の手すり（窓のすぐ下を流れていく）。デッキの高さは 2° ごと
+{
+  const hs: number[] = [];
+  for (let k = 0; k < 180; k++) {
+    const th = k / 180 * 2 * Math.PI; const v: number[] = [];
+    for (const dr of [0.8, 1.5, 2.2, 3.0]) { const [h] = hAt(CX + (RING_FIT.rin + dr) * Math.cos(th), CZ + (RING_FIT.rin + dr) * Math.sin(th)); if (h > 9) v.push(h); }
+    v.sort((a, b) => a - b); hs.push(+(v.length ? v[v.length >> 1] : 12.4).toFixed(2));
+  }
+  (stage as Record<string, unknown>).railing = { cx: +CX.toFixed(3), cz: +CZ.toFixed(3), r: +(RING_FIT.rin + 0.4).toFixed(2), heights: hs };
+}
 (stage as Record<string, unknown>).privateNote = '2025年大阪・関西万博 3D都市モデル（Project PLATEAU）国土交通省（非商用・個人利用）';
 
 // ---- 表示用メッシュ（ゲーム座標・手前は断面で切る）----
 // テクスチャの詰め込みは scripts/expo/atlas.py が行う。ここでは残す三角形と UV・画像番号を書き出す
-const outFar: number[] = [], outPos: number[] = [], outUv: number[] = [], outImg: number[] = [], outCol: number[] = [];
+const RING_MIN_AREA = +(process.env.RING_MIN_AREA ?? 1.0);
+const outRing: number[] = [], outFar: number[] = [], outPos: number[] = [], outUv: number[] = [], outImg: number[] = [], outCol: number[] = [];
 const PAL = [[0.95, 0.62, 0.45], [0.47, 0.7, 0.86], [0.96, 0.82, 0.42], [0.55, 0.78, 0.6], [0.88, 0.58, 0.7], [0.66, 0.62, 0.86], [0.92, 0.9, 0.84], [0.5, 0.8, 0.8], [0.98, 0.7, 0.55], [0.75, 0.75, 0.72]];
 F.forEach((f, fi) => {
   const p = f.pos;
   for (let i = 0, ti = 0; i < p.length; i += 9, ti++) {
     // 世界座標のまま使う（ゲーム側が円周コースに合わせてカメラとキャラを動かす）
     const a = [p[i], p[i + 1], p[i + 2]], b = [p[i + 3], p[i + 4], p[i + 5]], c = [p[i + 6], p[i + 7], p[i + 8]];
-    const ra = Math.hypot(a[0], a[2]), rb = Math.hypot(b[0], b[2]), rc = Math.hypot(c[0], c[2]);
-    const thc = Math.atan2(a[2] + b[2] + c[2], a[0] + b[0] + c[0]);
-    const rCut = R + dAtWorld(thc * R) - 2.5;
-    if (ra < rCut && rb < rCut && rc < rCut) continue; // カメラ側（内側）は切り取る
-    if (Math.min(ra, rb, rc) > R + 520) continue;
-    if (Math.max(a[1], b[1], c[1]) < 0.3) continue; // 地面に張り付いた面
-    // 遠くの細かい三角形は見えないので間引く（容量削減）
-    const far = Math.max(0, Math.min(ra, rb, rc) - R);
-    if (far > 40) {
-      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
-      const area = 0.5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
-      if (area < Math.min(1.2, 0.002 * far * far / 10)) continue;
+    const ra = Math.hypot(a[0] - CX, a[2] - CZ), rb = Math.hypot(b[0] - CX, b[2] - CZ), rc = Math.hypot(c[0] - CX, c[2] - CZ);
+    const thc = Math.atan2((a[2] + b[2] + c[2]) / 3 - CZ, (a[0] + b[0] + c[0]) / 3 - CX);
+    const rCourse = R + dAtWorld(thc * R);
+    const area = 0.5 * Math.hypot((b[1] - a[1]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[1] - a[1]), (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]), (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+    let far: number;
+    if (f.kind === 'ring') {
+      // リングはどこもいつかカメラの近くを通る。下の細かい骨組みはデッキの上からは見えないので間引く
+      if (area < RING_MIN_AREA) continue;
+      // 目線より高いもの（照明柱など）がリング内側寄りにあると視界をふさぐので除く
+      if (Math.min(ra, rb, rc) < CAMR + 3 && Math.min(a[1], b[1], c[1]) > EYE - 1.2) continue;
+      far = 0;
+    } else {
+      if (Math.min(ra, rb, rc) > rCourse + 2.5) continue; // カメラとキャラの間の建物は切り取る
+      far = Math.max(0, rCourse - Math.max(ra, rb, rc));
+      if (far > 40 && area < Math.min(1.2, 0.002 * far * far / 10)) continue;
     }
+    if (Math.max(a[1], b[1], c[1]) < 0.3) continue; // 地面に張り付いた面
     outPos.push(...a, ...b, ...c);
     outUv.push(...f.uv.slice(ti * 6, ti * 6 + 6));
-    outImg.push(f.img[ti]); outFar.push(+far.toFixed(1));
+    outImg.push(f.img[ti]); outFar.push(+far.toFixed(1)); outRing.push(f.kind === 'ring' ? 1 : 0);
     let col: number[];
     if (f.kind === 'ring') col = [0.78, 0.56, 0.36];
     else {
@@ -288,5 +356,5 @@ F.forEach((f, fi) => {
   }
 });
 writeFileSync(new URL('stage.json', DIR), JSON.stringify(stage));
-writeFileSync(new URL('mesh-raw.json', DIR), JSON.stringify({ images: src.images, pos: outPos.map(v => +v.toFixed(2)), uv: outUv, img: outImg, col: outCol, far: outFar }));
+writeFileSync(new URL('mesh-raw.json', DIR), JSON.stringify({ images: src.images, pos: outPos.map(v => +v.toFixed(2)), uv: outUv, img: outImg, col: outCol, far: outFar, ring: outRing }));
 console.log('tris', outImg.length, 'textured', outImg.filter(v => v >= 0).length);

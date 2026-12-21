@@ -15,6 +15,7 @@ def main(udx, d):
     uv = np.array(raw['uv'], dtype=np.float64).reshape(-1, 6)
     img = np.array(raw['img'], dtype=np.int32)
     col = np.array(raw['col'], dtype=np.float32).reshape(-1, 3)
+    ring = raw.get('ring', [0] * len(raw['img']))
     n = len(img)
     # 画像ごとに「どれだけの面積を覆い、どれだけ近いか」→ 必要な解像度
     a = pos[:, 3:6] - pos[:, 0:3]; b = pos[:, 6:9] - pos[:, 0:3]
@@ -75,7 +76,7 @@ def main(udx, d):
     groups = {}
     for t in range(n):
         ii = int(img[t])
-        key = place[ii][0] if ii >= 0 else -1
+        key = place[ii][0] if ii >= 0 else (-2 if ring[t] else -1)
         g = groups.setdefault(key, {'pos': [], 'uv': [], 'col': []})
         g['pos'].append(pos[t])
         if ii >= 0:

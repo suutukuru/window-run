@@ -224,7 +224,7 @@ export class World {
     this.disposables.push(mRoof, mTank);
 
     // ---- 足場オブジェクト ----
-    const bubbles: THREE.BufferGeometry[] = [];
+    const bubbles: THREE.BufferGeometry[] = [], glassSteps: THREE.BufferGeometry[] = [];
     const metal = new BoxBatch(), concrete = new BoxBatch(), glass = new BoxBatch(), ads: THREE.BufferGeometry[] = [], vents = new BoxBatch(), accent = new BoxBatch();
     for (const p of stage.platforms) {
       const zc = railZ(stage.rail, (p.x0 + p.x1) / 2);
@@ -276,6 +276,17 @@ export class World {
           // シャボン足場（架空の補助足場：半透明の浮かぶ円盤）
           const r = w / 2;
           path.pos((p.x0 + p.x1) / 2, p.y, zc, V);
+          if (p.solid) {
+            // ガラスの階段（中身の詰まった段）
+            const hgt = p.y - (p.bottom ?? 0);
+            const bx = new THREE.BoxGeometry(w, hgt, 2.4); bx.translate(0, p.y - hgt / 2, 0);
+            bx.rotateY(path.yaw((p.x0 + p.x1) / 2)); bx.translate(V.x, 0, V.z);
+            glassSteps.push(bx);
+            const top = new THREE.BoxGeometry(w, 0.08, 2.4); top.translate(0, p.y - 0.04, 0);
+            top.rotateY(path.yaw((p.x0 + p.x1) / 2)); top.translate(V.x, 0, V.z);
+            accent.addGeo(top);
+            break;
+          }
           const disc = new THREE.CylinderGeometry(r, r * 0.92, 0.32, 20); disc.translate(V.x, p.y - 0.16, V.z);
           bubbles.push(disc);
           const ring = new THREE.TorusGeometry(r * 0.98, 0.06, 6, 28); ring.rotateX(Math.PI / 2); ring.translate(V.x, p.y - 0.02, V.z);
@@ -313,6 +324,11 @@ export class World {
       const bm = new THREE.Mesh(mergeGeometries(bubbles), mBub); bm.renderOrder = 2; this.group.add(bm);
       this.disposables.push(mBub);
     }
+    if (glassSteps.length) {
+      const mG = new THREE.MeshLambertMaterial({ color: 0xbfefff, emissive: 0x3a9ac0, emissiveIntensity: 0.35, transparent: true, opacity: 0.38, depthWrite: false });
+      const gm = new THREE.Mesh(mergeGeometries(glassSteps), mG); gm.renderOrder = 2; this.group.add(gm);
+      this.disposables.push(mG);
+    }
     this.adMat = new THREE.MeshLambertMaterial({ map: A.adAtlas, emissiveMap: A.adAtlas, emissive: 0xffffff, emissiveIntensity: 0.12 + P.night * 0.85 });
     if (ads.length) this.group.add(new THREE.Mesh(mergeGeometries(ads), this.adMat));
     this.disposables.push(mMetal, mConcrete, mGlass, mVent, mAccent, this.adMat);
@@ -334,7 +350,7 @@ export class World {
     if (shopGeos.length) this.group.add(new THREE.Mesh(mergeGeometries(shopGeos), this.shopMat));
     this.disposables.push(this.shopMat);
 
-    if (real) this.buildRealScene(scene, L);
+    if (real) { this.buildRealScene(scene, L); this.buildRailing(); }
     // ---- 地面と道路 ----
     if (!real) {
     const groundMat = new THREE.MeshLambertMaterial({ map: A.ground, color: 0xb0aca4 });
@@ -352,26 +368,49 @@ export class World {
     const viaduct = new BoxBatch(), poles = new BoxBatch(), plat = new BoxBatch(), yellow = new BoxBatch(), canopy = new BoxBatch();
     const stations = [{ c: 0, from: -110, to: 70 }, { c: L, from: L - 70, to: L + 110 }];
     const inStation = (x: number) => stations.some(s => x > s.from && x < s.to);
-    // 防音壁（駅の外）
-    for (let x = -300; x < L + 300; x += 20) {
-      if (inStation(x + 10)) continue;
-      viaduct.add(x, x + 20, 9.4, 11.1, -3.0, -2.7);
-    }
-    viaduct.add(-300, L + 300, 8.6, 9.4, -4.0, 0);
+    // 高架は複々線：自分の電車の線路（z≈0）の窓側に、となりの線路が 2 本（窓の下を流れていく）
+    const DECK = 10.0, EDGE = -11.2; // 目線（12.5m）から 2.5m 下＝実際の車窓の高さ関係
+    viaduct.add(-300, L + 300, 9.2, DECK, EDGE, 0);
+    // 外側の低い壁（窓の下で線路が見えるよう低め）と排水溝
+    viaduct.add(-300, L + 300, DECK, DECK + 0.9, EDGE, EDGE + 0.22);
     // 高架の橋脚
-    for (let x = -300; x < L + 300; x += 15) viaduct.add(x - 0.7, x + 0.7, 0, 8.6, -3.6, -1.4);
+    for (let x = -300; x < L + 300; x += 15) { viaduct.add(x - 0.7, x + 0.7, 0, 9.2, -3.6, -1.4); viaduct.add(x - 0.7, x + 0.7, 0, 9.2, -10.2, -8.0); }
+    // 線路（バラスト・枕木・レール）
+    const ballast = new BoxBatch(), sleepers = new BoxBatch(), rails = new BoxBatch();
+    const tracks = [-4.3, -8.3];
+    for (const tz of tracks) {
+      const near = tz > -6; // 内側の線路は駅ではホームがあるので敷かない
+      const segs: [number, number][] = [];
+      let a = -300;
+      for (let x = -300; x <= L + 300; x += 2) {
+        const blocked = near && inStation(x);
+        if (blocked && a < x) { if (x - a > 1) segs.push([a, x]); a = Infinity; }
+        else if (!blocked && a === Infinity) a = x;
+      }
+      if (a < L + 300) segs.push([a, L + 300]);
+      for (const [x0, x1] of segs) {
+        ballast.add(x0, x1, DECK, DECK + 0.16, tz - 1.45, tz + 1.45);
+        for (let x = x0 + 0.3; x < x1; x += 0.62) sleepers.add(x, x + 0.22, DECK + 0.16, DECK + 0.3, tz - 1.0, tz + 1.0);
+        for (const g of [-0.534, 0.534]) { rails.add(x0, x1, DECK + 0.3, DECK + 0.46, tz + g - 0.035, tz + g + 0.035); }
+      }
+    }
+    const mBallast = new THREE.MeshLambertMaterial({ color: 0x77726a });
+    const mSleeper = new THREE.MeshLambertMaterial({ color: 0x9c968c });
+    const mRail = new THREE.MeshLambertMaterial({ color: 0xb9bcc0, emissive: 0x30343a });
+    ballast.build(mBallast, this.group); sleepers.build(mSleeper, this.group); rails.build(mRail, this.group);
+    this.disposables.push(mBallast, mSleeper, mRail);
     for (let x = -300; x < L + 300; x += 50) {
-      poles.add(x - 0.18, x + 0.18, 9.4, 17.8, -3.4, -3.05);
-      poles.add(x - 0.1, x + 0.1, 16.9, 17.15, -3.4, 0.8);
-      poles.add(x - 0.08, x + 0.08, 15.6, 15.75, -3.3, 0.8);
+      poles.add(x - 0.18, x + 0.18, DECK, 17.8, -10.9, -10.55);
+      poles.add(x - 0.1, x + 0.1, 16.9, 17.15, -10.9, 0.8);
+      poles.add(x - 0.08, x + 0.08, 15.6, 15.75, -10.8, 0.8);
     }
     for (const s of stations) {
-      plat.add(s.from, s.to, 9.2, 11.05, -6.6, -1.75);
-      yellow.add(s.from, s.to, 11.05, 11.07, -2.35, -2.05);
+      plat.add(s.from, s.to, DECK, 11.15, -6.6, -1.75);
+      yellow.add(s.from, s.to, 11.15, 11.17, -2.35, -2.05);
       canopy.add(s.from + 10, s.to - 10, 15.1, 15.45, -7.0, -1.3);
-      for (let x = s.from + 20; x < s.to - 10; x += 12) poles.add(x - 0.14, x + 0.14, 11.05, 15.1, -4.4, -4.12);
+      for (let x = s.from + 20; x < s.to - 10; x += 12) poles.add(x - 0.14, x + 0.14, 11.15, 15.1, -4.4, -4.12);
       // ベンチ・自販機（架空）
-      for (let x = s.from + 20; x < s.to - 20; x += 36) { plat.add(x, x + 2.2, 11.05, 11.5, -6.1, -5.6); }
+      for (let x = s.from + 20; x < s.to - 20; x += 36) { plat.add(x, x + 2.2, 11.15, 11.6, -6.1, -5.6); }
     }
     const mVia = new THREE.MeshLambertMaterial({ color: 0xbdb8ae });
     const mPole = new THREE.MeshLambertMaterial({ color: 0x6d737c });
@@ -382,7 +421,7 @@ export class World {
     this.disposables.push(mVia, mPole, mPlat, mYellow, mCanopy);
     // 架線
     const wire: number[] = [];
-    for (const [y, zz] of [[17.3, -3.2], [16.4, -0.4], [17.6, -1.2]]) wire.push(-300, y, zz, L + 300, y, zz);
+    for (const [y, zz] of [[16.4, -0.4], [17.6, -1.2], [16.4, -4.3], [17.6, -4.5], [16.4, -8.3], [17.6, -8.5]]) wire.push(-300, y, zz, L + 300, y, zz);
     const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute(wire, 3));
     this.group.add(new THREE.LineSegments(wg, new THREE.LineBasicMaterial({ color: 0x23262b })));
     // 駅名標
@@ -470,6 +509,32 @@ export class World {
         const u16 = new Uint16Array(ub.buffer, 0, ub.length >> 1);
         geo.setAttribute('uv', new THREE.BufferAttribute(u16, 2, true));
         mat = new THREE.MeshLambertMaterial({ map: texs[g.page] ?? null, side: THREE.DoubleSide });
+      } else if (g.page === -2) {
+        // リングの木部（テクスチャなし）：板張りの木目を、リングの円周方向に沿って貼る
+        const rl = this.stage.railing;
+        const cx = rl?.cx ?? 0, cz = rl?.cz ?? 0;
+        const uv = new Float32Array(pos.length / 3 * 2);
+        const n = new THREE.Vector3(), e1 = new THREE.Vector3(), e2 = new THREE.Vector3();
+        for (let t = 0; t < pos.length / 9; t++) {
+          const o = t * 9;
+          e1.set(pos[o + 3] - pos[o], pos[o + 4] - pos[o + 1], pos[o + 5] - pos[o + 2]);
+          e2.set(pos[o + 6] - pos[o], pos[o + 7] - pos[o + 1], pos[o + 8] - pos[o + 2]);
+          n.crossVectors(e1, e2).normalize();
+          const up = Math.abs(n.y) > 0.6;
+          const mx = (pos[o] + pos[o + 3] + pos[o + 6]) / 3 - cx, mz = (pos[o + 2] + pos[o + 5] + pos[o + 8]) / 3 - cz;
+          const thm = Math.atan2(mz, mx);
+          for (let v = 0; v < 3; v++) {
+            const x = pos[o + v * 3] - cx, y = pos[o + v * 3 + 1], z = pos[o + v * 3 + 2] - cz;
+            let th = Math.atan2(z, x); if (th - thm > Math.PI) th -= 2 * Math.PI; if (th - thm < -Math.PI) th += 2 * Math.PI;
+            const r = Math.hypot(x, z);
+            // 板 1 枚 = 幅 0.15m、テクスチャ 1 枚 = 長さ 4m × 板 8 枚
+            uv[(t * 3 + v) * 2] = th * r / 4;
+            uv[(t * 3 + v) * 2 + 1] = (up ? r : y) / 1.2;
+          }
+        }
+        geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        const wood = TX.makeWoodDeckTexture(); this.disposables.push(wood);
+        mat = new THREE.MeshLambertMaterial({ map: wood, color: 0xe8d2b0, side: THREE.DoubleSide });
       } else {
         const tc = dec(g.triColor ?? '');
         const c = new Float32Array(pos.length);
@@ -481,6 +546,35 @@ export class World {
       this.group.add(new THREE.Mesh(geo, mat));
       this.disposables.push(mat);
     }
+  }
+
+  /** リング内縁の手すり（柱 1.5m おき・笠木・中段の横桟） */
+  private buildRailing() {
+    const rl = this.stage.railing; if (!rl) return;
+    const posts = new BoxBatch(), rails: THREE.BufferGeometry[] = [];
+    const H = (th: number) => { const n = rl.heights.length; let k = ((th / (2 * Math.PI)) * n) % n; if (k < 0) k += n; const k0 = Math.floor(k), f = k - k0; return rl.heights[k0] * (1 - f) + rl.heights[(k0 + 1) % n] * f; };
+    const circ = 2 * Math.PI * rl.r, N = Math.round(circ / 1.5);
+    const tmp = new THREE.Object3D();
+    for (let i = 0; i < N; i++) {
+      const th = i / N * 2 * Math.PI, h = H(th);
+      const g = new THREE.BoxGeometry(0.07, 1.1, 0.07);
+      g.translate(0, h + 0.55, 0);
+      g.translate(rl.cx + rl.r * Math.cos(th), 0, rl.cz + rl.r * Math.sin(th));
+      posts.addGeo(g);
+    }
+    for (const [dy, thick] of [[1.1, 0.07], [0.55, 0.035]] as const) {
+      const pts: number[] = [];
+      const M = Math.round(circ / 1.0);
+      for (let i = 0; i <= M; i++) { const th = i / M * 2 * Math.PI; pts.push(rl.cx + rl.r * Math.cos(th), H(th) + dy, rl.cz + rl.r * Math.sin(th)); }
+      const curve = new THREE.CatmullRomCurve3(Array.from({ length: pts.length / 3 }, (_, k) => new THREE.Vector3(pts[k * 3], pts[k * 3 + 1], pts[k * 3 + 2])), true);
+      rails.push(new THREE.TubeGeometry(curve, M, thick, 5, true));
+    }
+    void tmp;
+    const mPost = new THREE.MeshLambertMaterial({ color: 0x8a6440 });
+    posts.build(mPost, this.group);
+    const mRail = new THREE.MeshLambertMaterial({ color: 0xa57a4e });
+    for (const r of rails) this.group.add(new THREE.Mesh(r, mRail));
+    this.disposables.push(mPost, mRail);
   }
 
   resetItems() {

@@ -148,7 +148,7 @@ export class Game {
     this.renderer.setSize(w, h, false);
     const aspect = w / h;
     this.camera.aspect = aspect;
-    const hf = THREE.MathUtils.degToRad(feel.camera.horizontalFov);
+    const hf = THREE.MathUtils.degToRad(this.stage?.camera?.hfov ?? feel.camera.horizontalFov);
     let vf = 2 * Math.atan(Math.tan(hf / 2) / aspect);
     vf = Math.min(vf, THREE.MathUtils.degToRad(72));
     this.camera.fov = THREE.MathUtils.radToDeg(vf);
@@ -160,6 +160,7 @@ export class Game {
     if (this.world) { this.scene.remove(this.world.group); this.world.dispose(); }
     this.stage = stage; this.mode = mode;
     this.sfeel = stage.feel ? { ...feel, ...stage.feel } : feel;
+    this.resize();
     this.world = new World(stage, save.settings.quality, SCENES[stage.id]);
     this.label = null;
     this.scene.add(this.world.group);
@@ -189,7 +190,7 @@ export class Game {
   reset(fromCheckpoint: boolean) {
     const cp = fromCheckpoint ? this.checkpoint : 0;
     this.train.reset(cp, cp > 0 ? this.stage.train.vmax : 0);
-    const startY = cp > 0 ? (this.course.floorBelow(cp, 100, 0.3, 0)?.top ?? this.stage.platforms[0].y) : this.stage.platforms[0].y;
+    const startY = this.course.floorBelow(cp, 100, 0.3, 0)?.top ?? this.stage.platforms[0].y;
     this.player = newPlayer(cp, startY);
     this.t = cp > 0 ? this.timeAt(cp) : 0;
     if (!fromCheckpoint) {
@@ -205,7 +206,7 @@ export class Game {
     this.countdownN = -1;
     this.phaseT = 0;
     this.lookY = startY + 1;
-    this.camAlt = this.stage.realScene ? Math.max(this.baseCamY(), startY + 5) : this.baseCamY();
+    this.camAlt = this.stage.realScene && !this.stage.camera?.fixed ? Math.max(this.baseCamY(), startY + 5) : this.baseCamY();
     this.camPitch = Math.atan2(this.lookY - this.camAlt, 14);
     this.combo = 0;
     this.wasHidden = false;
@@ -372,7 +373,7 @@ export class Game {
     // カメラ（電車内の固定視点。頭の向きだけ上下に追従）
     this.camBias += (this.camBiasTarget - this.camBias) * Math.min(1, dt * 1.5);
     const camX = this.train.s - C.anchor - this.camBias;
-    if (this.stage.realScene) {
+    if (this.stage.realScene && !this.stage.camera?.fixed) {
       const want = Math.max(this.baseCamY(), (p.grounded ? p.y : p.lastGroundY) + 5);
       this.camAlt += (want - this.camAlt) * Math.min(1, dt * 0.9);
     }
