@@ -25,5 +25,5 @@
 | ライセンス | **営利目的の利用は一切不可**（データセット独自の利用条件）。オーナー個人のテストプレイ専用 |
 | 扱い | 元データ・変換データは `private/`（.gitignore 済み）にのみ置く。公開リポジトリ・公開ビルド・販売版には含めない |
 | ビルド | `npm run build:private`（`PRIVATE=1` のときだけ `@private-stages` が `private/expo/index.ts` に差し替わる。通常ビルドは空モジュール） |
-| 変換手順 | ① CityGML を `private/expo/raw/udx/` に展開 ② `npm run expo:extract`（建物＋大屋根リングを三角形化）③ `npm run expo:build`（弦状の横断コースを選び、屋根の断面から足場を作成。自動検証しながら架空の「シャボン足場」を追加） |
-| 表現 | 万博のロゴ・公式キャラクターは使わない。パビリオンの色は見分けやすさのための架空配色。 |
+| 変換手順 | ① CityGML を `private/expo/raw/udx/` に展開 ② `npm run expo:extract`（建物＋大屋根リングを三角形化）③ `npm run expo:build`（弦状の横断コースを選び、屋根の断面から足場を作成。自動検証しながら架空の「シャボン足場」を追加）④ `npm run expo:atlas`（使うテクスチャ写真だけを縮小して 2048px のアトラスに詰め、scene.json を作成） |
+| 表現 | 建物・リングは PLATEAU のテクスチャ写真をそのまま使用（オーナー個人のテスト用のため）。テクスチャのない面だけ仮の色。 |

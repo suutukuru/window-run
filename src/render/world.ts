@@ -443,32 +443,37 @@ export class World {
     this.disposables.push(gm, sm);
     if (!scene) return;
     const dec = (b64: string) => { const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
-    const toPos = (b64: string) => { const u = dec(b64); const i16 = new Int16Array(u.buffer, 0, u.length >> 1); const f = new Float32Array(i16.length); for (let i = 0; i < f.length; i++) f[i] = i16[i] * scene.scale; return f; };
-    const mk = (pos: Float32Array, color?: Float32Array) => {
+    const loader = new THREE.TextureLoader();
+    const texs = (scene.texUrls ?? []).map(url => {
+      const t = loader.load(url);
+      t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+      this.disposables.push(t);
+      return t;
+    });
+    for (const g of scene.groups) {
+      const u8 = dec(g.pos);
+      const i16 = new Int16Array(u8.buffer, 0, u8.length >> 1);
+      const pos = new Float32Array(i16.length);
+      for (let i = 0; i < pos.length; i++) pos[i] = i16[i] * scene.scale;
       const geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-      if (color) geo.setAttribute('color', new THREE.BufferAttribute(color, 3));
+      let mat: THREE.Material;
+      if (g.page >= 0 && g.uv) {
+        const ub = dec(g.uv);
+        const u16 = new Uint16Array(ub.buffer, 0, ub.length >> 1);
+        geo.setAttribute('uv', new THREE.BufferAttribute(u16, 2, true));
+        mat = new THREE.MeshLambertMaterial({ map: texs[g.page] ?? null, side: THREE.DoubleSide });
+      } else {
+        const tc = dec(g.triColor ?? '');
+        const c = new Float32Array(pos.length);
+        for (let t = 0; t < tc.length / 3; t++) for (let v = 0; v < 3; v++) for (let k = 0; k < 3; k++) c[t * 9 + v * 3 + k] = tc[t * 3 + k] / 255;
+        geo.setAttribute('color', new THREE.BufferAttribute(c, 3));
+        mat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+      }
       geo.computeVertexNormals(); // 非インデックスなので面法線（フラット）
-      return geo;
-    };
-    // 大屋根リング（木の色）
-    const rp = toPos(scene.ring);
-    const rc = new Float32Array(rp.length);
-    for (let i = 0; i < rp.length; i += 9) {
-      // 高さで少し色を変えて木組みの陰影を出す
-      const y = (rp[i + 1] + rp[i + 4] + rp[i + 7]) / 3;
-      const k = 0.82 + 0.18 * Math.min(1, y / 20);
-      for (let v = 0; v < 9; v += 3) { rc[i + v] = 0.78 * k; rc[i + v + 1] = 0.56 * k; rc[i + v + 2] = 0.36 * k; }
+      this.group.add(new THREE.Mesh(geo, mat));
+      this.disposables.push(mat);
     }
-    const ringMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-    // パビリオン（三角形ごとの色）
-    const bp = toPos(scene.bldg);
-    const tc = dec(scene.bldgTriColor);
-    const bc = new Float32Array(bp.length);
-    for (let t = 0; t < tc.length / 3; t++) for (let v = 0; v < 3; v++) { bc[t * 9 + v * 3] = tc[t * 3] / 255; bc[t * 9 + v * 3 + 1] = tc[t * 3 + 1] / 255; bc[t * 9 + v * 3 + 2] = tc[t * 3 + 2] / 255; }
-    const bMat = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
-    this.group.add(new THREE.Mesh(mk(rp, rc), ringMat), new THREE.Mesh(mk(bp, bc), bMat));
-    this.disposables.push(ringMat, bMat);
   }
 
   resetItems() {

@@ -13,7 +13,8 @@
     "test": "node tests/smoke.mjs",
     "build:private": "PRIVATE=1 SINGLE=1 vite build",
     "expo:extract": "python3 -I scripts/expo/extract.py private/expo/raw/udx private/expo",
-    "expo:build": "tsx scripts/expo/build-stage.ts"
+    "expo:build": "tsx scripts/expo/build-stage.ts",
+    "expo:atlas": "python3 -I scripts/expo/atlas.py private/expo/raw/udx private/expo"
   },
   "repository": {
     "type": "git",

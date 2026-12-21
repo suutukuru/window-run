@@ -65,7 +65,14 @@ export interface StageData {
 }
 
 /** 実データメッシュ（Int16 量子化座標を base64 で格納） */
-export interface SceneData { scale: number; ring: string; bldg: string; bldgTriColor: string }
+export interface SceneData {
+  scale: number;
+  /** page = テクスチャのページ番号（-1 = テクスチャなし・三角形ごとの色） */
+  groups: { page: number; pos: string; uv?: string; triColor?: string }[];
+  pages: number;
+  /** ページ画像の URL（ビルド時に埋め込み） */
+  texUrls?: string[];
+}
 
 export interface Feel {
   gravity: number; jumpVelocity: number; doubleJumpVelocity: number; jumpCutMultiplier: number;

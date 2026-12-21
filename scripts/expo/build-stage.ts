@@ -9,8 +9,8 @@ import { Autopilot } from '../../src/core/autopilot';
 
 const feel = feelJson as unknown as Feel;
 const DIR = new URL('../../private/expo/', import.meta.url);
-type Feat = { name: string; kind: 'bldg' | 'ring'; pos: number[]; min: number[]; max: number[] };
-const src = JSON.parse(readFileSync(new URL('features.json', DIR), 'utf8')) as { meta: Record<string, unknown>; features: Feat[] };
+type Feat = { name: string; kind: 'bldg' | 'ring'; pos: number[]; uv: number[]; img: number[]; min: number[]; max: number[] };
+const src = JSON.parse(readFileSync(new URL('features.json', DIR), 'utf8')) as { meta: Record<string, unknown>; images: string[]; features: Feat[] };
 const F = src.features;
 console.log('features', F.length, 'tris', src.meta.tris);
 
@@ -172,16 +172,17 @@ stage.items = items;
 (stage as Record<string, unknown>).privateNote = '2025年大阪・関西万博 3D都市モデル（Project PLATEAU）国土交通省（非商用・個人利用）';
 
 // ---- 表示用メッシュ（ゲーム座標・手前は断面で切る）----
-const ring: number[] = [], bldg: number[] = [], bcol: number[] = [];
-// パビリオンごとに色を変える（実際の外観色ではなく、見分けやすさ優先の架空配色）
+// テクスチャの詰め込みは scripts/expo/atlas.py が行う。ここでは残す三角形と UV・画像番号を書き出す
+const outPos: number[] = [], outUv: number[] = [], outImg: number[] = [], outCol: number[] = [];
 const PAL = [[0.95, 0.62, 0.45], [0.47, 0.7, 0.86], [0.96, 0.82, 0.42], [0.55, 0.78, 0.6], [0.88, 0.58, 0.7], [0.66, 0.62, 0.86], [0.92, 0.9, 0.84], [0.5, 0.8, 0.8], [0.98, 0.7, 0.55], [0.75, 0.75, 0.72]];
 F.forEach((f, fi) => {
   const p = f.pos;
-  for (let i = 0; i < p.length; i += 9) {
+  for (let i = 0, ti = 0; i < p.length; i += 9, ti++) {
     const a = toGame(p[i], p[i + 1], p[i + 2]), b = toGame(p[i + 3], p[i + 4], p[i + 5]), c = toGame(p[i + 6], p[i + 7], p[i + 8]);
     a[0] += shift; b[0] += shift; c[0] += shift;
     if (a[2] > RAIL + 2.5 && b[2] > RAIL + 2.5 && c[2] > RAIL + 2.5) continue; // 車窓側は切り取る
     if (a[2] < -520 && b[2] < -520 && c[2] < -520) continue;
+    if (Math.max(a[1], b[1], c[1]) < 0.3) continue; // 地面に張り付いた面
     // 遠くの細かい三角形は見えないので間引く（容量削減）
     const far = RAIL - Math.max(a[2], b[2], c[2]);
     if (far > 40) {
@@ -189,25 +190,21 @@ F.forEach((f, fi) => {
       const area = 0.5 * Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx);
       if (area < Math.min(1.2, 0.002 * far * far / 10)) continue;
     }
-    if (Math.max(a[1], b[1], c[1]) < 0.3) continue; // 地面に張り付いた面
-    const dst = f.kind === 'ring' ? ring : bldg;
-    dst.push(...a, ...b, ...c);
-    if (f.kind !== 'ring') {
-      // 屋根（上向き）は明るく、壁は少し暗く
+    outPos.push(...a, ...b, ...c);
+    outUv.push(...f.uv.slice(ti * 6, ti * 6 + 6));
+    outImg.push(f.img[ti]);
+    let col: number[];
+    if (f.kind === 'ring') col = [0.78, 0.56, 0.36];
+    else {
       const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
       const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
       const up = Math.abs(ny) / (Math.hypot(nx, ny, nz) || 1);
-      const base = PAL[(fi * 7) % PAL.length], k = up > 0.7 ? 1.0 : 0.82;
-      const col = up > 0.7 ? base.map(v => Math.min(1, v * 0.55 + 0.45)) : base.map(v => v * k);
-      for (let j = 0; j < 3; j++) bcol.push(...col);
+      const base = PAL[(fi * 7) % PAL.length];
+      col = up > 0.7 ? base.map(v => Math.min(1, v * 0.55 + 0.45)) : base.map(v => v * 0.82);
     }
+    outCol.push(...col);
   }
 });
-const q = (arr: number[]) => { const i16 = new Int16Array(arr.length); for (let i = 0; i < arr.length; i++) i16[i] = Math.max(-32768, Math.min(32767, Math.round(arr[i] * 20))); return Buffer.from(i16.buffer).toString('base64'); };
-const u8 = (arr: number[]) => Buffer.from(Uint8Array.from(arr.map(v => Math.round(v * 255)))).toString('base64');
-// 1 頂点ごとの色は 3 頂点同じなので三角形単位に圧縮
-const triCol: number[] = []; for (let i = 0; i < bcol.length; i += 9) triCol.push(bcol[i], bcol[i + 1], bcol[i + 2]);
-const scene = { scale: 0.05, ring: q(ring), bldg: q(bldg), bldgTriColor: u8(triCol) };
 writeFileSync(new URL('stage.json', DIR), JSON.stringify(stage));
-writeFileSync(new URL('scene.json', DIR), JSON.stringify(scene));
-console.log('ring tris', ring.length / 9, 'bldg tris', bldg.length / 9, 'scene MB', (JSON.stringify(scene).length / 1e6).toFixed(1));
+writeFileSync(new URL('mesh-raw.json', DIR), JSON.stringify({ images: src.images, pos: outPos.map(v => +v.toFixed(2)), uv: outUv, img: outImg, col: outCol }));
+console.log('tris', outImg.length, 'textured', outImg.filter(v => v >= 0).length);
