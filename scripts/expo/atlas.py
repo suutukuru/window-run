@@ -19,8 +19,7 @@ def main(udx, d):
     # 画像ごとに「どれだけの面積を覆い、どれだけ近いか」→ 必要な解像度
     a = pos[:, 3:6] - pos[:, 0:3]; b = pos[:, 6:9] - pos[:, 0:3]
     area = 0.5 * np.linalg.norm(np.cross(a, b), axis=1)
-    zmax = pos[:, [2, 5, 8]].max(axis=1)
-    dist = np.maximum(0, -17 - zmax)
+    dist = np.array(raw['far'], dtype=np.float32)
     used = sorted(set(img[img >= 0].tolist()))
     want = {}
     for ii in used:

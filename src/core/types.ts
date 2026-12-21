@@ -56,6 +56,10 @@ export interface StageData {
   skyline: { cluster: number; clusterX: number; clusterHeight: number };
   /** ステージ固有のカメラ設定（省略時は feel.json） */
   camera?: { height: number };
+  /** 円周コース（省略時は直線）。cx, cz = 中心、r = キャラが走る半径、theta0 = x=0 の角度 */
+  path?: { kind: 'circle'; cx: number; cz: number; r: number; theta0: number; rail?: number };
+  /** ステージ固有の操作感の上書き（例：二段ジャンプを高く） */
+  feel?: { jumpVelocity?: number; doubleJumpVelocity?: number };
   /** 実データのメッシュで描画するステージ（手続き生成の街を使わない） */
   realScene?: boolean;
   /** 区間内の建物名（HUD表示用） */

@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { SceneData, StageData, BuildingData, PlatformData } from '../core/types';
 import { CourseIndex, railZ } from '../core/physics';
+import { StagePath } from '../core/path';
 import { makeBuildingMaterial, BuildingUniforms } from './materials';
 import * as TX from './textures';
 import { stationById, neighbor } from '../data/stations';
@@ -83,6 +84,9 @@ export class World {
   private stamps: { mesh: THREE.Group; x: number; y: number; z: number; taken: boolean; scale: number }[] = [];
   private movers: { mesh: THREE.Object3D; p: PlatformData }[] = [];
   private markers: THREE.Mesh[] = [];
+  path!: StagePath;
+  /** カメラのコース上の位置（円周コースでの表示範囲判定用） */
+  viewX = 0;
   private disposables: { dispose(): void }[] = [];
   private sky: THREE.Mesh;
   private skyMat: THREE.ShaderMaterial;
@@ -91,6 +95,8 @@ export class World {
 
   constructor(public stage: StageData, quality: 'low' | 'medium' | 'high', scene?: SceneData) {
     const real = !!stage.realScene;
+    const path = this.path = new StagePath(stage);
+    const V = new THREE.Vector3();
     const A = getAssets();
     const P = this.preset = TIME_PRESETS[stage.timeOfDay];
     this.uniforms.uNight.value = P.night;
@@ -269,9 +275,10 @@ export class World {
         case 'bubble': {
           // シャボン足場（架空の補助足場：半透明の浮かぶ円盤）
           const r = w / 2;
-          const disc = new THREE.CylinderGeometry(r, r * 0.92, 0.32, 20); disc.translate((p.x0 + p.x1) / 2, p.y - 0.16, zc);
+          path.pos((p.x0 + p.x1) / 2, p.y, zc, V);
+          const disc = new THREE.CylinderGeometry(r, r * 0.92, 0.32, 20); disc.translate(V.x, p.y - 0.16, V.z);
           bubbles.push(disc);
-          const ring = new THREE.TorusGeometry(r * 0.98, 0.06, 6, 28); ring.rotateX(Math.PI / 2); ring.translate((p.x0 + p.x1) / 2, p.y - 0.02, zc);
+          const ring = new THREE.TorusGeometry(r * 0.98, 0.06, 6, 28); ring.rotateX(Math.PI / 2); ring.translate(V.x, p.y - 0.02, V.z);
           accent.addGeo(ring);
           break;
         }
@@ -412,7 +419,7 @@ export class World {
       g.add(coin);
       const glow = new THREE.Sprite(glowMat); glow.scale.setScalar(2.4); g.add(glow);
       const zc = railZ(stage.rail, it.x);
-      g.position.set(it.x, it.y, zc);
+      path.pos(it.x, it.y, zc, g.position); g.rotation.y = path.yaw(it.x);
       this.group.add(g);
       this.stamps.push({ mesh: g, x: it.x, y: it.y, z: zc, taken: false, scale: 1 });
     }
@@ -435,10 +442,10 @@ export class World {
     // 地面（夢洲の造成地）と海
     const gm = new THREE.MeshLambertMaterial({ color: 0x8f8a80 });
     const g = new THREE.Mesh(new THREE.PlaneGeometry(L + 1600, 1600), gm);
-    g.rotation.x = -Math.PI / 2; g.position.set(L / 2, -0.05, -500);
+    g.rotation.x = -Math.PI / 2; if (this.path.curved) g.position.set(0, -0.05, 0); else g.position.set(L / 2, -0.05, -500);
     const sm = new THREE.MeshLambertMaterial({ color: 0x3f7fa8 });
     const sea = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000), sm);
-    sea.rotation.x = -Math.PI / 2; sea.position.set(L / 2, -1.5, -500);
+    sea.rotation.x = -Math.PI / 2; if (this.path.curved) sea.position.set(0, -1.5, 0); else sea.position.set(L / 2, -1.5, -500);
     this.group.add(g, sea);
     this.disposables.push(gm, sm);
     if (!scene) return;
@@ -486,11 +493,11 @@ export class World {
     out.length = 0;
     for (const t of this.ticketData) {
       if (t.taken || Math.abs(t.x - x) > 0.8) continue;
-      if (Math.abs(t.y - (y + 0.85)) < 1.15) { t.taken = true; out.push({ type: 'ticket', x: t.x, y: t.y, z: t.z }); }
+      if (Math.abs(t.y - (y + 0.85)) < 1.15) { t.taken = true; const w = this.path.pos(t.x, t.y, t.z); out.push({ type: 'ticket', x: w.x, y: t.y, z: w.z }); }
     }
     for (const s of this.stamps) {
       if (s.taken || Math.abs(s.x - x) > 1.0) continue;
-      if (Math.abs(s.y - (y + 0.85)) < 1.4) { s.taken = true; out.push({ type: 'stamp', x: s.x, y: s.y, z: s.z }); }
+      if (Math.abs(s.y - (y + 0.85)) < 1.4) { s.taken = true; const w = this.path.pos(s.x, s.y, s.z); out.push({ type: 'stamp', x: w.x, y: s.y, z: w.z }); }
     }
     return out;
   }
@@ -501,13 +508,13 @@ export class World {
     this.sky.position.copy(cam.position);
     // チケットの回転
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(), pos = new THREE.Vector3();
-    const camX = cam.position.x;
+    const camX = this.path.curved ? this.viewX : cam.position.x;
     this.ticketData.forEach((d, i) => {
       if (d.taken) d.scale = Math.max(0, d.scale - dt * 8);
       const vis = Math.abs(d.x - camX) < 60;
       const s = vis ? d.scale : 0;
       e.set(0, t * 3 + d.x * 0.3, 0); q.setFromEuler(e);
-      pos.set(d.x, d.y + Math.sin(t * 3 + d.x) * 0.08 + (1 - d.scale) * 0.8, d.z);
+      this.path.pos(d.x, d.y + Math.sin(t * 3 + d.x) * 0.08 + (1 - d.scale) * 0.8, d.z, pos);
       m4.compose(pos, q, sc.set(s * (1 + (1 - d.scale)), s * (1 + (1 - d.scale)), s));
       this.tickets.setMatrixAt(i, m4);
     });

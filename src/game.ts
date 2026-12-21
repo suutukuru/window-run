@@ -159,6 +159,7 @@ export class Game {
   load(stage: StageData, mode: GameMode) {
     if (this.world) { this.scene.remove(this.world.group); this.world.dispose(); }
     this.stage = stage; this.mode = mode;
+    this.sfeel = stage.feel ? { ...feel, ...stage.feel } : feel;
     this.world = new World(stage, save.settings.quality, SCENES[stage.id]);
     this.label = null;
     this.scene.add(this.world.group);
@@ -167,7 +168,7 @@ export class Game {
     this.renderer.toneMappingExposure = P.exposure;
     this.course = buildCourse(stage);
     this.train = new TrainState(stage.train, stage.length);
-    this.auto = mode === 'attract' || DEBUG_AUTOPLAY ? new Autopilot(this.course, feel, true, DT) : null;
+    this.auto = mode === 'attract' || DEBUG_AUTOPLAY ? new Autopilot(this.course, this.sfeel, true, DT) : null;
     this.stampIds = [];
     this.stats = { tickets: 0, stamps: stage.items.filter(i => i.type === 'stamp').map(() => false), misses: 0, usedCheckpoint: false, time: 0 };
     this.hintShown.clear();
@@ -179,6 +180,8 @@ export class Game {
 
   /** 駅間の最初（または中間地点）からやり直す */
   private label: string | null = null;
+  /** ステージの上書きを反映した操作感 */
+  private sfeel: Feel = feel;
   private camAlt = 0;
   /** カメラの高さ（実データステージは空飛ぶ車両として足場の高さに追従） */
   private baseCamY() { return this.stage.camera?.height ?? feel.camera.height; }
@@ -259,11 +262,11 @@ export class Game {
     this.stats.time += DT;
     const inp = this.auto ? this.auto.next(this.player, this.train, this.t) : this.input.consume();
     const p = this.player;
-    stepPlayer(p, inp, this.train.s, this.t, DT, this.course, feel, true);
+    stepPlayer(p, inp, this.train.s, this.t, DT, this.course, this.sfeel, true);
 
-    if (p.jumpEvent === 1) { audio.play('jump'); this.effects.dust(p.x, p.y, this.railZ(p.x), 6); }
-    if (p.jumpEvent === 2) { audio.play('double'); this.effects.burst(p.x, p.y + 0.5, this.railZ(p.x), 14, 0xfff4e0, 3, 0.25, -2); }
-    if (p.landed > 3) { audio.play('land', p.landed); this.effects.dust(p.x, p.y, this.railZ(p.x), Math.min(16, 4 + p.landed)); if (p.landed > 14 && !save.settings.reducedMotion) this.shake = 0.12; }
+    if (p.jumpEvent === 1) { audio.play('jump'); { const w = this.wpos(p.x, p.y); this.effects.dust(w.x, p.y, w.z, 6); } }
+    if (p.jumpEvent === 2) { audio.play('double'); { const w = this.wpos(p.x, p.y); this.effects.burst(w.x, p.y + 0.5, w.z, 14, 0xfff4e0, 3, 0.25, -2); } }
+    if (p.landed > 3) { audio.play('land', p.landed); { const w = this.wpos(p.x, p.y); this.effects.dust(w.x, p.y, w.z, Math.min(16, 4 + p.landed)); } if (p.landed > 14 && !save.settings.reducedMotion) this.shake = 0.12; }
     if (p.bonk > 0.34) audio.play('bonk');
     if (p.gliding && this.character.canopyOpen < 0.1) audio.play('glide');
 
@@ -330,6 +333,11 @@ export class Game {
   }
 
   railZ(x: number) { return railZ(this.stage.rail, x); }
+  private tmpV = new THREE.Vector3();
+  private tmpQ = new THREE.Quaternion();
+  private upAxis = new THREE.Vector3(0, 1, 0);
+  /** レール上の点の世界座標 */
+  private wpos(x: number, y: number) { return this.world!.path.pos(x, y, this.railZ(x), this.tmpV); }
 
   private render(dt: number) {
     if (!this.world) return;
@@ -339,8 +347,9 @@ export class Game {
     const z = this.railZ(p.x);
     const zAhead = this.railZ(p.x + 1.5);
     const yaw = Math.atan2(-(zAhead - z), 1.5);
-    this.character.root.position.set(p.x, p.y, z);
-    this.character.root.rotation.y = Math.PI / 2 - 0.55 + yaw;
+    const path = this.world.path;
+    path.pos(p.x, p.y, z, this.character.root.position);
+    this.character.root.rotation.y = Math.PI / 2 - 0.55 + yaw + path.yaw(p.x);
     const speed = this.phase === 'run' ? this.train.v : 0;
     this.character.animate(dt, { speed, grounded: p.grounded || this.phase === 'countdown' || this.phase === 'arrived', vy: p.vy, gliding: p.gliding, jumpEvent: p.jumpEvent, landed: p.landed, dead: this.phase === 'dying', bonk: p.bonk }, reduced);
     const pos = this.character.root.position;
@@ -355,7 +364,7 @@ export class Game {
       const hgt = p.y - fb.top;
       const s = 1.1 / (1 + hgt * 0.12);
       this.shadow.visible = true;
-      this.shadow.position.set(p.x, fb.top + 0.03, this.railZ(p.x));
+      path.pos(p.x, fb.top + 0.03, this.railZ(p.x), this.shadow.position);
       this.shadow.scale.set(s * 1.2, s * 1.2, 1);
       (this.shadow.material as THREE.MeshBasicMaterial).opacity = Math.max(0.35, 1 - hgt * 0.05);
     } else this.shadow.visible = false;
@@ -376,7 +385,8 @@ export class Game {
       roll = Math.sin(this.t * 0.9) * 0.003 * Math.min(1, v / 5);
       if (this.shake > 0) { this.shake = Math.max(0, this.shake - dt); pitchJ = (Math.random() - 0.5) * this.shake * 0.05; roll += (Math.random() - 0.5) * this.shake * 0.03; }
     }
-    cam.position.set(camX, camY, 0);
+    path.pos(camX, camY, 0, cam.position);
+    this.world.viewX = camX;
     const targetLook = (this.phase === 'dying' ? Math.max(p.lastGroundY, p.y) : p.grounded ? p.y : p.lastGroundY * 0.55 + p.y * 0.45) + 1.0;
     this.lookY += (targetLook - this.lookY) * Math.min(1, dt * 3.2);
     const dist = Math.abs(z) / Math.cos(THREE.MathUtils.degToRad(C.yawDeg));
@@ -384,9 +394,10 @@ export class Game {
     pitch = THREE.MathUtils.clamp(pitch, THREE.MathUtils.degToRad(C.pitchMinDeg), THREE.MathUtils.degToRad(C.pitchMaxDeg));
     this.camPitch += (pitch - this.camPitch) * Math.min(1, dt * 5);
     cam.rotation.set(this.camPitch + pitchJ, -THREE.MathUtils.degToRad(C.yawDeg), roll);
+    if (path.curved) { this.tmpQ.setFromAxisAngle(this.upAxis, path.yaw(camX)); cam.quaternion.premultiply(this.tmpQ); }
 
     this.effects.update(dt);
-    this.world.update(dt, this.t, cam, new THREE.Vector3(p.x, p.y, z), this.wasHidden);
+    this.world.update(dt, this.t, cam, this.character.root.position.clone(), this.wasHidden);
     audio.train(this.train.v, this.train.s, this.phase === 'run' || this.phase === 'dying');
     this.renderer.render(this.scene, cam);
   }
