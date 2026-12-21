@@ -313,6 +313,39 @@ export class World {
         }
       }
     }
+    // ---- ルートガイド（実データの屋根は見分けにくいので、走る線を屋根の上に描く） ----
+    if (real) {
+      const pos: number[] = [], col: number[] = [];
+      const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), D = new THREE.Vector3();
+      const quad = (x0: number, x1: number, y: number, z0: number, z1: number, c: number[]) => {
+        path.pos(x0, y, z0, A); path.pos(x1, y, z0, B); path.pos(x1, y, z1, C); path.pos(x0, y, z1, D);
+        pos.push(A.x, A.y, A.z, B.x, B.y, B.z, C.x, C.y, C.z, A.x, A.y, A.z, C.x, C.y, C.z, D.x, D.y, D.z);
+        for (let i = 0; i < 6; i++) col.push(...c);
+      };
+      const GOLD = [1.0, 0.83, 0.3], EDGE = [1.0, 0.45, 0.22];
+      for (const p of stage.platforms) {
+        if (p.type === 'bubble' || p.x1 - p.x0 < 0.4) continue;
+        const y = p.y + 0.06;
+        // 走る線（少し太めの帯を 2m ごとに曲げて敷く）
+        for (let x = p.x0 + 0.15; x < p.x1 - 0.15; x += 2) {
+          const xe = Math.min(p.x1 - 0.15, x + 2), z = railZ(stage.rail, (x + xe) / 2);
+          quad(x, xe, y, z - 0.32, z + 0.32, GOLD);
+        }
+        // 端（踏み切り位置）を太い横線で
+        const ze = railZ(stage.rail, p.x1);
+        quad(p.x1 - 0.45, p.x1 - 0.05, y + 0.01, ze - 1.0, ze + 1.0, EDGE);
+        const zs = railZ(stage.rail, p.x0);
+        quad(p.x0 + 0.05, p.x0 + 0.3, y + 0.01, zs - 0.7, zs + 0.7, GOLD);
+      }
+      if (pos.length) {
+        const g = new THREE.BufferGeometry();
+        g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+        g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+        const m = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0.78, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+        const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 3; mesh.frustumCulled = false;
+        this.group.add(mesh); this.disposables.push(m, g);
+      }
+    }
     const mMetal = new THREE.MeshLambertMaterial({ color: 0x4a4f57 });
     const mConcrete = new THREE.MeshLambertMaterial({ color: 0xd9d4ca });
     const mGlass = new THREE.MeshLambertMaterial({ color: 0x9ccbe0, transparent: true, opacity: 0.5, depthWrite: false });

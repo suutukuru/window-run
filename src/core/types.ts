@@ -56,7 +56,7 @@ export interface StageData {
   skyline: { cluster: number; clusterX: number; clusterHeight: number };
   /** ステージ固有のカメラ設定（省略時は feel.json） */
   /** fixed = 高さを固定（乗り物が決まった高さを走る）、hfov = 水平画角の上書き */
-  camera?: { height: number; fixed?: boolean; hfov?: number };
+  camera?: { height: number; fixed?: boolean; /** 窓をリングの内側へ寄せる量 (m) */ inset?: number; hfov?: number };
   /** 円周コース（省略時は直線）。cx, cz = 中心、r = キャラが走る半径、theta0 = x=0 の角度 */
   path?: { kind: 'circle'; cx: number; cz: number; r: number; theta0: number; rail?: number; camR?: number; inward?: boolean };
   /** ステージ固有の操作感の上書き（例：二段ジャンプを高く） */

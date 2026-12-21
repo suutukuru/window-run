@@ -437,11 +437,12 @@ export class Game {
       roll = Math.sin(this.t * 0.9) * 0.003 * Math.min(1, v / 5);
       if (this.shake > 0) { this.shake = Math.max(0, this.shake - dt); pitchJ = (Math.random() - 0.5) * this.shake * 0.05; roll += (Math.random() - 0.5) * this.shake * 0.03; }
     }
-    path.pos(camX, camY, 0, cam.position);
+    const inset = this.stage.camera?.inset ?? 0;
+    path.pos(camX, camY, -inset, cam.position);
     this.world.viewX = camX;
     const targetLook = (this.phase === 'dying' ? Math.max(p.lastGroundY, p.y) : p.grounded ? p.y : p.lastGroundY * 0.55 + p.y * 0.45) + 1.0;
     this.lookY += (targetLook - this.lookY) * Math.min(1, dt * 3.2);
-    const dist = Math.abs(z) / Math.cos(THREE.MathUtils.degToRad(C.yawDeg));
+    const dist = Math.abs(z + inset) / Math.cos(THREE.MathUtils.degToRad(C.yawDeg));
     let pitch = Math.atan2(this.lookY + this.lookBias - camY, dist) * 0.85;
     pitch = THREE.MathUtils.clamp(pitch, THREE.MathUtils.degToRad(C.pitchMinDeg), THREE.MathUtils.degToRad(C.pitchMaxDeg));
     this.camPitch += (pitch - this.camPitch) * Math.min(1, dt * 5);

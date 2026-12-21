@@ -299,7 +299,7 @@ for (let k = 0; k < 3 && named.length; k++) {
 }
 stage.items = items;
 (stage as Record<string, unknown>).labels = labels.map(l => ({ x0: +l.x0.toFixed(1), x1: +l.x1.toFixed(1), name: l.name })).filter(l => l.name);
-(stage as Record<string, unknown>).camera = { height: EYE, fixed: true, hfov: 62 };
+(stage as Record<string, unknown>).camera = { height: EYE, fixed: true, hfov: 46, inset: -0.15 };
 (stage as Record<string, unknown>).realScene = true;
 // リング内縁の手すり（窓のすぐ下を流れていく）。デッキの高さは 2° ごと
 {
